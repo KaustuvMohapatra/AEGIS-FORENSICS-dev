@@ -117,7 +117,7 @@ function getContextualData(moduleType, prediction) {
 //   showHash   — if false, hides the SHA-256 hash block (used on Dashboard)
 // ══════════════════════════════════════════════════════════
 export default function ResultsPanel({ evidence, showHash = true }) {
-  // Privacy mask toggle — blurs the image when activated
+  // Privacy blur — hides the image on screen (display only; the stored file is untouched)
   const [masked, setMasked] = useState(false)
 
   if (!evidence) return null
@@ -160,7 +160,7 @@ export default function ResultsPanel({ evidence, showHash = true }) {
               <div className="absolute inset-0 flex items-center justify-center rounded-xl"
                 style={{ background: 'rgba(0,0,0,0.5)' }}>
                 <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: '#00ffb4' }}>
-                  PRIVACY MASK ACTIVE
+                  IMAGE HIDDEN
                 </p>
               </div>
             )}
@@ -170,6 +170,7 @@ export default function ResultsPanel({ evidence, showHash = true }) {
         {/* Privacy mask toggle button */}
         <button
           onClick={() => setMasked(m => !m)}
+          aria-pressed={masked}
           className="flex items-center gap-2 px-4 py-2 rounded-lg font-mono-cus text-[10px] tracking-widest transition-all"
           style={{
             background: masked ? 'rgba(0,255,180,0.1)' : 'rgba(255,255,255,0.03)',
@@ -178,7 +179,7 @@ export default function ResultsPanel({ evidence, showHash = true }) {
           }}
         >
           <EyeOff size={11} />
-          {masked ? 'PRIVACY MASK · ON — CLICK TO REVEAL' : 'IMAGE INTEGRITY VERIFIED · PRIVACY MASK APPLIED'}
+          {masked ? 'PRIVACY BLUR ON · CLICK TO REVEAL' : 'BLUR IMAGE ON SCREEN'}
         </button>
 
         {/* SHA-256 hash — hidden on dashboard via showHash prop */}
@@ -278,10 +279,10 @@ export default function ResultsPanel({ evidence, showHash = true }) {
           <CheckCircle2 size={16} style={{ color: '#00ffb4', flexShrink: 0 }} />
           <div>
             <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: '#00ffb4' }}>
-              CHAIN OF CUSTODY · INTACT
+              CHAIN OF CUSTODY · LOGGED
             </p>
             <p className="font-mono-cus text-[10px] tracking-wider mt-0.5" style={{ color: 'rgba(255,255,255,0.61)' }}>
-              HASH SEALED · IPFS LINKED · COURT ADMISSIBLE
+              {evidence.ledger_id != null ? `LEDGER RECORD #${evidence.ledger_id}` : 'LEDGER RECORD'} · SHA-256 SEALED{evidence.transit_verified ? ' · UPLOAD HASH MATCHED' : ''}
             </p>
           </div>
         </motion.div>

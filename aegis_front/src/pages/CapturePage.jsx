@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate, useLocation } from 'react-router-dom'
 import AnimatedUploadZone   from '../components/AnimatedUploadZone'
-import BlockchainVisualizer from '../components/BlockchainVisualizer'
+import LedgerSealVisualizer from '../components/LedgerSealVisualizer'
 import LetterGlitchHash     from '../components/LetterGlitchHash'
 import TiltedEvidenceCard   from '../components/TiltedEvidenceCard'
 import { useEvidenceStore } from '../hooks/useEvidenceStore'
@@ -58,6 +58,7 @@ export default function CapturePage() {
   const [badge,        setBadge]        = useState('')
   const [caseNum,      setCaseNum]      = useState('')
   const [sealed,       setSealed]       = useState(false)
+  const [sealInfo, setSealInfo] = useState(null)   // { ledgerId, rowHash, transitVerified } from the server
   const [isProcessing, setIsProcessing] = useState(false)
   const [showMissing,  setShowMissing]  = useState(false)
   const toast = useToast()
@@ -106,6 +107,7 @@ export default function CapturePage() {
 
     setIsProcessing(true)
     setSealed(true)
+    setSealInfo(null)
 
     try {
       // Send image to Python backend → CNN inference
@@ -116,6 +118,7 @@ export default function CapturePage() {
         caseNum.trim(),
         { clientHash: evidence.hash, badge: badge.trim(), gps: metaInfo.coords },
       )
+      setSealInfo({ ledgerId: aiResults.ledger_id, rowHash: aiResults.row_hash, transitVerified: aiResults.transit_verified })
       toast.success('EVIDENCE SEALED',
         `Ledger record #${aiResults.ledger_id}` + (aiResults.transit_verified ? ' · device hash matches server hash.' : '.'))
 
@@ -147,7 +150,7 @@ export default function CapturePage() {
         bounding_box:    aiResults.bounding_box || null,
       }
 
-      // Wait for blockchain visualizer to finish, then route to analysis
+      // Let the sealing steps finish, then route to analysis
       setTimeout(() => {
         navigate('/analysis', { state: { evidence: finalizedEvidence } })
       }, 3500)
@@ -171,7 +174,7 @@ export default function CapturePage() {
           Smart Evidence <span style={{ color: '#00ffb4' }}>Capture</span>
         </h1>
         <p className="font-display text-sm mt-2" style={{ color: 'rgba(255,255,255,0.62)' }}>
-          Every photo is GPS-stamped, privacy-masked, and SHA-256 sealed the instant it's taken.
+          Every photo is fingerprinted with SHA-256 on this device, GPS- and time-stamped, then sealed into the hash-chained evidence ledger.
         </p>
       </div>
 
@@ -279,31 +282,33 @@ export default function CapturePage() {
             <div className="flex flex-col gap-3">
               <Field label="GPS COORDINATES" value={metaInfo.location}                         mono />
               <Field label="TIMESTAMP (UTC)"  value={metaInfo.timestamp}                        mono />
-              <Field label="DEVICE"           value={`AEGIS NODE · ${metaInfo.deviceType}`}         />
+              <Field label="DEVICE"           value={metaInfo.deviceType}         />
             </div>
           </div>
 
-          {/* Privacy mask notice */}
+          {/* What sealing does */}
           <div className="rounded-xl p-4" style={{ background: 'rgba(0,255,180,0.03)', border: '1px solid rgba(0,255,180,0.1)' }}>
             <div className="flex items-center gap-2 mb-2">
-              <FileDigit size={12} style={{ color: '#00ffb4' }} />
-              <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.7)' }}>PRIVACY MASK · ACTIVE</p>
+              <FileDigit size={12} style={{ color: '#00ffb4' }} aria-hidden="true" />
+              <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.7)' }}>WHAT SEALING DOES</p>
             </div>
             <p className="font-display text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.63)' }}>
-              Medical image processing automatically detects and masks sensitive regions.
-              Encrypted full-resolution copy retained for authorized personnel only.
+              The server re-hashes the upload and rejects it if the hash differs from this device's.
+              The original file is stored under its hash and never overwritten, and the record is
+              chained to the one before it, so later edits to the file or the record are detected.
             </p>
           </div>
         </div>
       </div>
 
-      {/* ── Blockchain visualizer — shown after sealing ── */}
+      {/* ── Sealing steps — shown after sealing ── */}
       {sealed && evidence && (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           <p className="font-mono-cus text-[10px] tracking-[3px] mb-4" style={{ color: 'rgba(0,255,180,0.66)' }}>
-            PHASE 02 · BLOCKCHAIN TRANSACTION IN PROGRESS
+            PHASE 02 · {sealInfo ? 'SEALED INTO LEDGER' : 'SEALING INTO LEDGER…'}
           </p>
-          <BlockchainVisualizer hash={evidence.hash} autoPlay={true} />
+          <LedgerSealVisualizer hash={evidence.hash} autoPlay
+            ledgerId={sealInfo?.ledgerId} rowHash={sealInfo?.rowHash} transitVerified={sealInfo?.transitVerified} />
         </motion.div>
       )}
 

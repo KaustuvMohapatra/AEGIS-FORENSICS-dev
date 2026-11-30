@@ -9,16 +9,16 @@ const PHASES = [
     colorDim: 'rgba(0,255,180,0.1)',
     colorBorder: 'rgba(0,255,180,0.2)',
     Icon: Camera,
-    items: ['GPS + timestamp', 'Privacy masking', 'SHA-256 hash', 'Face detection'],
+    items: ['GPS + timestamp', 'SHA-256 on device', 'Officer & badge', 'Case number'],
   },
   {
     num: '02',
-    label: 'Blockchain Lock',
+    label: 'Ledger Seal',
     color: '#a855f7',
     colorDim: 'rgba(168,85,247,0.1)',
     colorBorder: 'rgba(168,85,247,0.2)',
     Icon: Link,
-    items: ['Smart contract', 'IPFS storage', 'Tamper detection', 'Chain of custody'],
+    items: ['Upload hash check', 'Write-once file store', 'Hash-chained records', 'Tamper detection'],
   },
   {
     num: '03',
@@ -27,7 +27,7 @@ const PHASES = [
     colorDim: 'rgba(255,77,77,0.1)',
     colorBorder: 'rgba(255,77,77,0.2)',
     Icon: Brain,
-    items: ['CNN wound match', 'Weapon class', 'Semantic segmentation', 'Timeline rebuild'],
+    items: ['Damage · blood · ballistics · toolmarks', 'Face verification', 'Case timeline', 'Integrity re-checks'],
   },
 ]
 

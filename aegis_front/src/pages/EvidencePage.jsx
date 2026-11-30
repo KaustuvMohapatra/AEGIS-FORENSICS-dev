@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { Database, ShieldAlert, CheckCircle2, Clock, X, RefreshCw, Fingerprint, ScanFace } from 'lucide-react'
+import { Database, ShieldAlert, CheckCircle2, Link2, AlertTriangle, X, RefreshCw, Fingerprint, ScanFace } from 'lucide-react'
 import EvidenceTable        from '../components/EvidenceTable'
-import BlockchainVisualizer from '../components/BlockchainVisualizer'
+import LedgerSealVisualizer from '../components/LedgerSealVisualizer'
 import { useEvidenceStore } from '../hooks/useEvidenceStore'
 import { STATUS_LABEL } from '../utils/format'
 import { resolveImageUrl } from '../utils/api'
@@ -31,9 +31,9 @@ function StatCell({ label, value, color = '#00ffb4', delay = 0 }) {
 }
 
 // ─────────────────────────────────────────────
-// Blockchain drill-down modal with Image Viewer
+// Ledger record drill-down modal with image viewer
 // ─────────────────────────────────────────────
-function BlockchainModal({ record, onClose }) {
+function LedgerRecordModal({ record, onClose }) {
   const timestamp     = record?.time ? new Date(record.time).toLocaleString('en-US') : 'UNKNOWN TIME'
   const predictionText = record?.prediction ? `${record.prediction} (${record.confidence || 0}%)` : 'PENDING ANALYSIS'
   const imageUrl      = resolveImageUrl(record)   // ✅ robust URL resolution
@@ -144,13 +144,13 @@ function BlockchainModal({ record, onClose }) {
           <div className="mt-4 flex justify-between items-center px-2">
             <div className="flex items-center gap-2">
               <Fingerprint size={12} style={{ color: 'rgba(255,255,255,0.61)' }} />
-              <p className="font-mono-cus text-[10px] tracking-widest text-white/60">AEGIS WATERMARK VERIFIED</p>
+              <p className="font-mono-cus text-[10px] tracking-widest text-white/60">STORED UNDER ITS SHA-256</p>
             </div>
-            <p className="font-mono-cus text-[10px] tracking-widest text-[#00ffb4]/75">SECURE ENCLAVE</p>
+            <p className="font-mono-cus text-[10px] tracking-widest text-[#00ffb4]/75">WRITE-ONCE</p>
           </div>
         </div>
 
-        {/* RIGHT COLUMN — Metadata & Blockchain */}
+        {/* RIGHT COLUMN — Metadata & ledger seal */}
         <div className="w-full md:w-3/5 flex flex-col">
           {/* Modal header */}
           <div
@@ -159,7 +159,7 @@ function BlockchainModal({ record, onClose }) {
           >
             <div>
               <p className="font-mono-cus text-[10px] tracking-[2px] mb-0.5" style={{ color: 'rgba(0,255,180,0.69)' }}>
-                BLOCKCHAIN RECORD
+                LEDGER RECORD{record.rawId != null ? ` #${record.rawId}` : ''}
               </p>
               <h2 id="evidence-dialog-title" className="font-display font-bold text-lg" style={{ color: 'rgba(255,255,255,0.85)' }}>
                 {record.id || 'EVD-UNKNOWN'} · {record.officer || 'SYSTEM'}
@@ -197,18 +197,15 @@ function BlockchainModal({ record, onClose }) {
             ))}
           </div>
 
-          {/* Blockchain visualizer */}
+          {/* Sealing steps, with this record's real values */}
           <div className="px-6 pt-5 pb-2 flex-grow">
-            <BlockchainVisualizer
-              hash={record.hash || '0x0000000000000000000000000000000000000000000000000000000000000000'}
-              autoPlay
-            />
+            <LedgerSealVisualizer hash={record.hash} ledgerId={record.rawId} rowHash={record.rowHash} autoPlay />
           </div>
 
           {/* Hash */}
           <div className="px-6 pb-6 mt-auto">
             <p className="font-mono-cus text-[10px] tracking-[2px] mb-2" style={{ color: 'rgba(0,255,180,0.66)' }}>
-              IMMUTABLE SHA-256 FINGERPRINT
+              FILE SHA-256 FINGERPRINT
             </p>
             <p
               className="font-mono-cus text-[10px] break-all leading-relaxed p-3 rounded-lg border-l-2"
@@ -260,13 +257,13 @@ export default function EvidencePage() {
       <div className="flex justify-between items-end">
         <div>
           <p className="font-mono-cus text-[10px] tracking-[3px] mb-2" style={{ color: 'rgba(0,255,180,0.68)' }}>
-            PHASE 02 · BLOCKCHAIN LOG
+            PHASE 02 · EVIDENCE LEDGER
           </p>
           <h1 className="font-display font-extrabold text-3xl mb-3" style={{ letterSpacing: '-1px' }}>
             Evidence <span style={{ color: '#a855f7' }}>Ledger</span>
           </h1>
           <p className="font-display text-sm" style={{ color: 'rgba(255,255,255,0.62)' }}>
-            Every record immutably sealed. Hash mismatch = instant tamper flag.
+            Every record is hash-chained to the one before it. Change a file or a record and verification flags it.
           </p>
         </div>
 
@@ -304,7 +301,7 @@ export default function EvidencePage() {
                 WARNING: TAMPER DETECTED — {compromised} RECORD{compromised > 1 ? 'S' : ''} COMPROMISED
               </p>
               <p className="font-display text-xs" style={{ color: 'rgba(255,255,255,0.64)' }}>
-                Hash mismatch flagged. Investigate compromised records immediately. Original blockchain record preserved.
+                The stored file or its ledger record no longer matches its seal. Investigate these records before relying on them.
               </p>
             </div>
           </motion.div>
@@ -317,13 +314,13 @@ export default function EvidencePage() {
           className="h-64 flex items-center justify-center font-mono-cus text-[#00ffb4] text-xs tracking-widest animate-pulse border rounded-xl"
           style={{ borderColor: 'rgba(255,255,255,0.05)', background: 'rgba(8,13,24,0.4)' }}
         >
-          SYNCING DECENTRALIZED LEDGER...
+          LOADING LEDGER...
         </div>
       ) : (
         <EvidenceTable data={safeLog} onSelect={setModalRecord} />
       )}
 
-      {/* How immutability works */}
+      {/* How tamper detection works */}
       <div
         className="rounded-xl p-5"
         style={{ background: 'rgba(8,13,24,0.7)', border: '1px solid rgba(255,255,255,0.05)' }}
@@ -331,7 +328,7 @@ export default function EvidencePage() {
         <div className="flex items-center gap-2 mb-4">
           <Database size={12} style={{ color: 'rgba(0,255,180,0.7)' }} />
           <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.68)' }}>
-            HOW IMMUTABILITY WORKS
+            HOW TAMPER DETECTION WORKS
           </p>
         </div>
         <div className="grid gap-4 grid-cols-1 md:grid-cols-3">
@@ -339,20 +336,20 @@ export default function EvidencePage() {
             {
               Icon: CheckCircle2,
               color: '#00ffb4',
-              title: 'Hash Sealing',
-              body: 'SHA-256 fingerprint computed the instant a photo is captured. Any single-pixel edit changes the hash completely.',
+              title: 'File Fingerprint',
+              body: 'The photo is hashed with SHA-256 on the capturing device and again on the server. Any single-pixel edit changes the hash completely.',
             },
             {
-              Icon: Database,
+              Icon: Link2,
               color: '#a855f7',
-              title: 'Smart Contract',
-              body: 'A self-executing contract records who, when, where, and the hash. No human can alter or delete this entry.',
+              title: 'Hash-Chained Ledger',
+              body: 'Each record (who, when, where, file hash, AI result) is sealed with a hash that includes the previous record’s seal, so editing or deleting a past entry breaks the chain.',
             },
             {
-              Icon: Clock,
+              Icon: AlertTriangle,
               color: '#f59e0b',
-              title: 'IPFS + Chain',
-              body: 'Full-resolution images live on decentralized IPFS. The CID is anchored to the blockchain — no single point of deletion.',
+              title: 'Limits',
+              body: 'This is tamper-evident, not tamper-proof: someone with write access to the server could rebuild the whole chain. Note the ledger head hash in the case file to pin it down.',
             },
           ].map(({ Icon, color, title, body }) => (
             <div key={title} className="flex gap-3">
@@ -374,7 +371,7 @@ export default function EvidencePage() {
       {/* Modal */}
       <AnimatePresence>
         {modalRecord && (
-          <BlockchainModal record={modalRecord} onClose={() => setModalRecord(null)} />
+          <LedgerRecordModal record={modalRecord} onClose={() => setModalRecord(null)} />
         )}
       </AnimatePresence>
     </motion.div>

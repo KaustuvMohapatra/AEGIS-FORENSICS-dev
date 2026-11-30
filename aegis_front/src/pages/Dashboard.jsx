@@ -6,7 +6,7 @@ import StatsBar             from '../components/StatsBar'
 import AnimatedUploadZone   from '../components/AnimatedUploadZone'
 import ResultsPanel         from '../components/ResultsPanel'
 import PhaseTimeline        from '../components/PhaseTimeline'
-import BlockchainVisualizer from '../components/BlockchainVisualizer'
+import LedgerSealVisualizer from '../components/LedgerSealVisualizer'
 import { useEvidenceStore } from '../hooks/useEvidenceStore'
 import { analyzeEvidenceAtBackend } from '../utils/api'
 import { useToast } from '../components/Toast'
@@ -44,6 +44,9 @@ export default function Dashboard() {
         confidence:  aiResults.confidence,
         module_used: aiResults.module_used,
         file_path:   aiResults.file_path,
+        ledger_id:   aiResults.ledger_id,
+        row_hash:    aiResults.row_hash,
+        transit_verified: aiResults.transit_verified,
       }
 
       // Save to store
@@ -96,8 +99,8 @@ export default function Dashboard() {
           className="font-display text-sm max-w-lg leading-loose"
           style={{ color: 'rgba(255,255,255,0.62)' }}
         >
-          Blockchain-verified capture · real-time face detection · CNN wound-weapon
-          matching · immutable chain of custody
+          SHA-256 capture · hash-chained evidence ledger · CNN evidence classification ·
+          face verification · tamper-evident chain of custody
         </motion.p>
       </div>
 
@@ -125,7 +128,7 @@ export default function Dashboard() {
           )}
 
           <div className="flex flex-wrap gap-2 justify-center mt-5">
-            {['SHA-256 HASH', 'GPS STAMP', 'PRIVACY MASK', 'BLOCKCHAIN SEAL', 'FACE DETECTION'].map(f => (
+            {['SHA-256 HASH', 'GPS STAMP', 'TRANSIT CHECK', 'LEDGER SEAL', 'FACE VERIFICATION'].map(f => (
               <span key={f} className="px-3 py-1 rounded-full font-mono-cus text-[10px] tracking-[1.5px]"
                 style={{ background: 'rgba(0,255,180,0.03)', border: '1px solid rgba(0,255,180,0.1)', color: 'rgba(0,255,180,0.68)' }}>
                 {f}
@@ -166,12 +169,13 @@ export default function Dashboard() {
           {/* Results panel — no hash shown here */}
           <ResultsPanel evidence={evidence} showHash={false} />
 
-          {/* Blockchain flow */}
+          {/* Ledger sealing steps */}
           <div className="mt-8">
             <p className="font-mono-cus text-[10px] tracking-[3px] mb-4" style={{ color: 'rgba(0,255,180,0.66)' }}>
-              PHASE 02 · BLOCKCHAIN TRANSACTION
+              PHASE 02 · SEALED INTO LEDGER
             </p>
-            <BlockchainVisualizer hash={evidence.hash} />
+            <LedgerSealVisualizer hash={evidence.hash} ledgerId={evidence.ledger_id}
+              rowHash={evidence.row_hash} transitVerified={evidence.transit_verified} />
           </div>
         </motion.div>
       )}

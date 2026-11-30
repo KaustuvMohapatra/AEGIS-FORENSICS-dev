@@ -216,7 +216,7 @@ export default function AnimatedUploadZone({ onFile }) {
                   className="font-mono-cus text-xs tracking-widest"
                   style={{ color: '#00ffb4' }}
                 >
-                  PREPARING EVIDENCE ENCRYPTION...
+                  COMPUTING SHA-256 FINGERPRINT...
                 </motion.p>
               ) : isDragReject ? (
                 <motion.p key="rej"

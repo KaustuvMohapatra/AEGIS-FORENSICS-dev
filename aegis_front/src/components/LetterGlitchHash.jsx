@@ -59,7 +59,7 @@ function useGlitchReveal(target, delay = 0) {
   return { display, done }
 }
 
-export default function LetterGlitchHash({ hash }) {
+export default function LetterGlitchHash({ hash, label = 'SHA-256 HASH' }) {
   const { display, done } = useGlitchReveal(hash, 200)
   const [copied, setCopied] = useState(false)
 
@@ -90,7 +90,7 @@ export default function LetterGlitchHash({ hash }) {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <span className="font-mono-cus text-[10px] tracking-[2.5px]" style={{ color: 'rgba(0,255,180,0.69)' }}>
-            SHA-256 HASH
+            {label}
           </span>
           {done && (
             <motion.span
@@ -161,24 +161,6 @@ export default function LetterGlitchHash({ hash }) {
         </div>
       )}
 
-      {/* Blockchain log line */}
-      {done && (
-        <motion.div
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}
-          className="mt-4 pt-4 flex items-center justify-between"
-          style={{ borderTop: '1px solid rgba(0,255,180,0.06)' }}
-        >
-          <span className="font-mono-cus text-[10px] tracking-widest" style={{ color: 'rgba(0,255,180,0.67)' }}>
-            BLOCK PENDING CHAIN CONFIRMATION…
-          </span>
-          <motion.span
-            animate={{ opacity: [0.3, 1, 0.3] }}
-            transition={{ duration: 1.5, repeat: Infinity }}
-            className="w-1.5 h-1.5 rounded-full"
-            style={{ background: '#00ffb4' }}
-          />
-        </motion.div>
-      )}
     </motion.div>
   )
 }

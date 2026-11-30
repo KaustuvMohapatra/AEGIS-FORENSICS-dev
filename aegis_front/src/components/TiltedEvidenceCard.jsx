@@ -145,7 +145,7 @@ export default function TiltedEvidenceCard({ evidence }) {
       >
         <CheckCircle2 size={13} style={{ color: '#00ffb4', flexShrink: 0 }} />
         <span className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.74)' }}>
-          IMAGE INTEGRITY VERIFIED · PRIVACY MASK APPLIED
+          SHA-256 FINGERPRINT COMPUTED
         </span>
       </motion.div>
     </motion.div>

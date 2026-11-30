@@ -112,7 +112,7 @@ Every action an officer takes — upload, classify, identify, verify — is reco
 | **AI — Classification** | TensorFlow, EfficientNetB0 | Evidence type classification |
 | **AI — Biometrics** | DeepFace, FaceNet | Facial recognition and verification |
 | **Image Processing** | Pillow (PIL), OpenCV | Preprocessing, tensor preparation |
-| **Database** | SQLite (`ledger.db`) | Immutable evidence ledger |
+| **Database** | SQLite (`ledger.db`) | Hash-chained, tamper-evident evidence ledger |
 | **Crypto** | Python `hashlib` SHA-256 | Evidence fingerprinting |
 
 ---
@@ -135,7 +135,7 @@ AEGIS-FORENSIC/
 │   └── Jeffrey_Epstein.jpg          # Watchlist — filename = identity label
 │
 ├── uploads/                         # Persisted evidence images (served via /uploads)
-├── ledger.db                        # SQLite immutable evidence ledger
+├── ledger.db                        # SQLite hash-chained evidence ledger
 │
 ├── scripts_pipeline/                # Data engineering & dataset preparation
 ├── scripts_training/                # Model architecture & training scripts
@@ -151,7 +151,7 @@ AEGIS-FORENSIC/
     │   ├── App.jsx                  # Root router
     │   ├── components/
     │   │   ├── AnimatedUploadZone.jsx
-    │   │   ├── BlockchainVisualizer.jsx
+    │   │   ├── LedgerSealVisualizer.jsx
     │   │   ├── CrimeSceneMap.jsx
     │   │   ├── EvidenceTable.jsx
     │   │   ├── HyperspeedBackground.jsx
@@ -171,7 +171,7 @@ AEGIS-FORENSIC/
     │   │   └── Dashboard.jsx        # System overview and case stats
     │   └── utils/
     │       ├── api.js               # Full-stack fetch bridge
-    │       └── data.js              # Static UI mappings and labels
+    │       └── format.js            # Status / coordinate formatting
     ├── package.json
     ├── tailwind.config.js
     └── vite.config.js
@@ -410,17 +410,16 @@ Case-level scene reconstruction. Unlike `CapturePage` which handles single captu
 - Case selector pills — switch between all cases in the ledger
 - Expandable evidence cards — each record shows image, prediction, hash, GPS, status
 - **"Run Scene Reconstruction" button** — deliberately manual trigger, not automatic
-- On trigger: renders dynamic SVG scene visualization (tailored per module type), aggregate confidence bars, case timeline, blockchain hash preview
-- Double-confirm seal button with tamper warning if any compromised records exist
-- 8-second locking sequence with countdown bar before routing to Evidence page
+- On trigger: renders dynamic SVG scene visualization (tailored per module type), aggregate confidence bars and case timeline
+- **"Run Case Check"** re-hashes every file in the case (`/verify-case-integrity`) and walks the whole ledger chain (`/verify-chain`), then shows how many files match their seal and the ledger head hash to record in the case file
 
 #### `EvidencePage.jsx`
-Live immutable ledger view.
+Live view of the hash-chained ledger.
 - Filter by status (ALL / VERIFIED / COMPROMISED / PENDING)
 - Search by case ID, officer, hash
-- Expandable rows with full metadata (GPS, badge, IPFS CID, block TX)
+- Expandable rows with full metadata (case, badge, GPS, file SHA-256, ledger seal, integrity)
 - Red tamper alert banner if any compromised records exist
-- "Full Analysis" button opens `BlockchainModal` with image viewer + hash + blockchain visualizer
+- "Full Analysis" button opens `LedgerRecordModal` with image viewer, file hash, record seal and the sealing steps
 
 #### `VerifyPage.jsx`
 Two-tab verification suite:
@@ -449,7 +448,7 @@ Two-tab verification suite:
 | `AnimatedUploadZone` | Drag-and-drop zone with electric animated border. Triggers SHA-256 computation on file select. |
 | `TiltedEvidenceCard` | 3D mouse-tracking tilt effect via Framer Motion `useSpring` + `rotateX/rotateY` at `perspective: 900px`. |
 | `LetterGlitchHash` | Character-by-character hash reveal. Uses `requestAnimationFrame` to cycle random hex chars before settling on the real SHA-256 string. |
-| `BlockchainVisualizer` | Animated chain-of-blocks SVG visualization. Accepts a hash and renders a visual representation of block sealing. |
+| `LedgerSealVisualizer` | Step-by-step view of what sealing does (hash on device → upload hash check → write-once storage → ledger entry → chained seal), filled in with the record's real hash, ledger ID and seal when known. |
 | `CrimeSceneMap` | Geographic scene reconstruction widget. Maps evidence GPS coordinates for the active case. |
 | `EvidenceTable` | Sortable, filterable evidence table with expandable detail rows. Safe optional chaining on all fields. |
 | `PhaseTimeline` | Visual phase-by-phase timeline of the AEGIS workflow. |
@@ -541,13 +540,13 @@ Phase 03 — RECONSTRUCTION (AnalysisPage)
   Reviews aggregate confidence, timeline, cross-references
   Decides to seal or investigate further
 
-Phase 04 — SEAL
-  Officer double-confirms sealing
-  8-second cryptographic lock sequence
-  Case marked as sealed in ledger
+Phase 04 — CASE CHECK
+  Officer runs a case check before sign-off
+  Every file in the case is re-hashed; the whole ledger chain is walked
+  Ledger head hash shown for the officer to record in the case file
 
 Phase 05 — AUDIT (EvidencePage)
-  Any officer can view the full immutable history
+  Any officer can view the full hash-chained history
   Tampered records auto-flagged with red alert banner
 
 Phase 06 — VERIFY (VerifyPage)
@@ -677,8 +676,8 @@ Evaluation scripts are in `scripts_evaluation/`. The ballistics test split is li
 
 | Feature | Status | Description |
 |---------|--------|-------------|
-| Immutable Blockchain Ledger | Planned | Replace SQLite sealing with Ethers.js + Hardhat smart contract on a testnet. Hash permanently anchored on-chain. |
-| IPFS Decentralized Storage | Planned | Integrate `web3.storage` SDK to pin evidence images to IPFS. CID stored in ledger alongside SHA-256. |
+| External anchoring | Planned | Periodically publish the ledger head hash somewhere outside the server (e.g. a public blockchain or timestamping service), so even a full rewrite of the ledger by an administrator is detectable. Today the app is tamper-evident, not tamper-proof. |
+| Replicated evidence storage | Planned | Keep evidence files somewhere besides the API server's disk (object storage or IPFS), addressed by their SHA-256. |
 | Three.js Crime Scene Viewer | Planned | 3D spatial reconstruction of evidence points using `@react-three/fiber`. Navigate a digital twin of the crime scene. |
 | Real-time GPS Mapping | Planned | Live Leaflet.js map with plotted evidence coordinates from EXIF data. |
 | PDF Case Report Export | Planned | Auto-generate a court-ready PDF for a full case including all evidence, hashes, officer chain, and AI verdicts. |

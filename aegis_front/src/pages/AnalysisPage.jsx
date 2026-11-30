@@ -1,17 +1,16 @@
 import { useState, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import {
   Cpu, Layers, AlertTriangle, CheckCircle2, Clock, MapPin,
-  Crosshair, FileSearch, Shield, Network, ChevronDown,
-  ChevronUp, Lock, Eye, RefreshCw, Fingerprint, ScanFace,
+  Crosshair, FileSearch, Network, ChevronDown,
+  ChevronUp, Eye, RefreshCw, ScanFace, Link2,
   Image as ImageIcon
 } from 'lucide-react'
 import CrimeSceneMap      from '../components/CrimeSceneMap'
 import LetterGlitchHash   from '../components/LetterGlitchHash'
-import BlockchainVisualizer from '../components/BlockchainVisualizer'
 import { useEvidenceStore } from '../hooks/useEvidenceStore'
-import { resolveImageUrl } from '../utils/api'
+import { resolveImageUrl, verifyCaseIntegrity, verifyLedgerChain } from '../utils/api'
 import { STATUS_LABEL } from '../utils/format'
 
 // ── Confidence bar ────────────────────────────────────────
@@ -265,7 +264,7 @@ function TimelineItem({ item, index, isLast }) {
         {!isLast && <div className="flex-1 w-px mt-1" style={{ background: 'rgba(255,255,255,0.06)' }} />}
       </div>
       <div className="pb-5 flex-1">
-        <p className="font-mono-cus text-[10px] tracking-[2px] mb-1" style={{ color: `${item.color || '#00ffb4'}80` }}>{item.time}</p>
+        <p className="font-mono-cus text-[10px] tracking-[2px] mb-1" style={{ color: item.color || '#00ffb4' }}>{item.time}</p>
         <p className="font-display font-bold text-sm mb-0.5" style={{ color: 'rgba(255,255,255,0.85)' }}>{item.event}</p>
         <p className="font-display text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.62)' }}>{item.detail}</p>
       </div>
@@ -295,35 +294,40 @@ function CardHeader({ icon: Icon, iconColor = '#00ffb4', label, sub }) {
   )
 }
 
-// ── Sealing lock screen ───────────────────────────────────
-function SealScreen({ caseId, hash, onDone }) {
-  const [t, setT] = useState(8)
-  useEffect(() => {
-    const iv = setInterval(() => setT(p => {
-      if (p <= 1) { clearInterval(iv); onDone(); return 0 }
-      return p - 1
-    }), 1000)
-    return () => clearInterval(iv)
-  }, [onDone])
-
+// ── Case check report ─────────────────────────────────────
+// Result of re-hashing every file in the case and walking the whole ledger chain.
+function CaseCheckReport({ report, chain }) {
+  const clean = report.all_clear && chain.valid
+  const color = clean ? '#00ffb4' : '#ff4d4d'
   return (
-    <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
-      className="flex flex-col items-center justify-center min-h-[60vh] gap-8"
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+      className="rounded-xl p-5 flex flex-col gap-4" role="status"
+      style={{ background: clean ? 'rgba(0,255,180,0.04)' : 'rgba(255,77,77,0.05)', border: `1px solid ${clean ? 'rgba(0,255,180,0.2)' : 'rgba(255,77,77,0.3)'}` }}
     >
-      <Shield size={60} style={{ color: '#00ffb4' }} className="animate-pulse" />
-      <h2 className="font-mono-cus text-2xl tracking-[4px]" style={{ color: '#00ffb4' }}>SEALING CASE {caseId}</h2>
-      <div className="w-full max-w-2xl rounded-xl p-8 text-center" style={{ background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(0,255,180,0.25)' }}>
-        <LetterGlitchHash hash={hash || 'COMPUTING_AGGREGATE_HASH...'} />
-        <p className="font-mono-cus tracking-widest text-sm mt-8" style={{ color: 'rgba(255,255,255,0.67)' }}>
-          ENCRYPTING CHAIN OF CUSTODY · T-MINUS {t}s
-        </p>
-        <div className="mt-4 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
-          <motion.div className="h-full rounded-full" style={{ background: '#00ffb4' }}
-            initial={{ width: '100%' }} animate={{ width: '0%' }}
-            transition={{ duration: 8, ease: 'linear' }}
-          />
+      <div className="flex items-start gap-3">
+        {clean
+          ? <CheckCircle2 size={16} style={{ color, flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
+          : <AlertTriangle size={16} style={{ color, flexShrink: 0, marginTop: 1 }} aria-hidden="true" />}
+        <div>
+          <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color }}>
+            {clean ? `CASE ${report.case_num} VERIFIED` : `CASE ${report.case_num} NEEDS REVIEW`}
+          </p>
+          <p className="font-display text-xs mt-1 leading-relaxed" style={{ color: 'rgba(255,255,255,0.66)' }}>
+            {report.intact}/{report.total} {report.total === 1 ? 'file matches its seal' : 'files match their seals'}
+            {report.tampered ? ` · ${report.tampered} altered` : ''}
+            {report.missing ? ` · ${report.missing} missing` : ''}
+            {' · '}ledger chain {chain.valid ? `intact across ${chain.total === 1 ? 'its 1 record' : `all ${chain.total} records`}` : `broken at record #${chain.first_broken_id}`}.
+          </p>
         </div>
       </div>
+      {chain.head_hash && (
+        <div>
+          <LetterGlitchHash hash={chain.head_hash} label="LEDGER HEAD HASH" />
+          <p className="font-display text-xs mt-2 leading-relaxed" style={{ color: 'rgba(255,255,255,0.6)' }}>
+            Write this head hash into the case file. If anyone later rewrites the ledger, the head hash will no longer match.
+          </p>
+        </div>
+      )}
     </motion.div>
   )
 }
@@ -333,7 +337,6 @@ function SealScreen({ caseId, hash, onDone }) {
 // ══════════════════════════════════════════════════════════
 export default function AnalysisPage() {
   const location = useLocation()
-  const navigate  = useNavigate()
   const params    = useParams()
 
   const { log, fetchLedger, isLoading } = useEvidenceStore()
@@ -344,7 +347,7 @@ export default function AnalysisPage() {
   const [activeCaseId, setActiveCaseId] = useState(routeCaseId || stateCaseId || null)
 
   const [expandedId,    setExpandedId]    = useState(null)
-  const [confirmStep,   setConfirmStep]   = useState(0)   // 0=idle 1=confirm 2=sealing
+  const [caseCheck,     setCaseCheck]     = useState({ state: 'idle' })   // idle | running | done | error
   const [isReconstructing, setIsReconstructing] = useState(false)
   const [reconstructed,    setReconstructed]    = useState(false)
 
@@ -411,14 +414,21 @@ export default function AnalysisPage() {
     time:   ev.time ? new Date(ev.time).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' }) : 'UNKNOWN',
     event:  `${(ev.module || 'EVIDENCE').toUpperCase()} LOGGED`,
     detail: `AI flagged: ${ev.prediction || 'Unknown'} (${ev.confidence || 0}%). Hash sealed.`,
-    color:  ev.status === 'verified' ? '#00ffb4' : ev.status === 'compromised' ? '#ff4d4d' : '#a855f7',
+    color:  ev.status === 'verified' ? '#00ffb4' : ev.status === 'compromised' ? '#ff6b6b' : '#c084fc',
   })), [caseEvidence])
 
-  // Aggregate hash — latest non-null hash in the case, or concatenated
-  const aggregateHash = useMemo(() => {
-    const hashes = caseEvidence.map(r => r.hash).filter(Boolean)
-    return hashes[hashes.length - 1] || null
-  }, [caseEvidence])
+  // Re-hash every file in the case and walk the whole ledger chain.
+  const runCaseCheck = async () => {
+    if (!activeCaseId || caseCheck.state === 'running') return
+    setCaseCheck({ state: 'running' })
+    try {
+      const [report, chain] = await Promise.all([verifyCaseIntegrity(activeCaseId), verifyLedgerChain()])
+      setCaseCheck({ state: 'done', report, chain })
+      fetchLedger?.()   // pick up the refreshed integrity statuses
+    } catch (e) {
+      setCaseCheck({ state: 'error', error: e.message || 'Case check failed.' })
+    }
+  }
 
   // ── Reconstruct handler ──────────────────────────────
   const handleReconstruct = () => {
@@ -435,13 +445,8 @@ export default function AnalysisPage() {
   const handleCaseSwitch = (id) => {
     setActiveCaseId(id)
     setReconstructed(false)
-    setConfirmStep(0)
+    setCaseCheck({ state: 'idle' })
     setExpandedId(null)
-  }
-
-  // ── Sealing lock screen ──────────────────────────────
-  if (confirmStep === 2) {
-    return <SealScreen caseId={activeCaseId} hash={aggregateHash} onDone={() => navigate('/evidence')} />
   }
 
   // ── Empty ledger state ────────────────────────────────
@@ -681,8 +686,8 @@ export default function AnalysisPage() {
                       ['RECORDS',      `${caseEvidence.length}`, '#00ffb4'],
                       ['AVG CONF.',    `${avgConf}%`,        '#00ffb4'],
                       ['PREDICTION',   dominantPrediction,   '#00ffb4'],
-                      ['MODULE',       dominantModule.toUpperCase(), 'rgba(255,255,255,0.45)'],
-                      ['CUSTODY',      compromised > 0 ? '⚠ REVIEW' : 'READY TO SEAL ✓', compromised > 0 ? '#ff4d4d' : '#00ffb4'],
+                      ['MODULE',       dominantModule.toUpperCase(), 'rgba(255,255,255,0.6)'],
+                      ['CUSTODY',      compromised > 0 ? '⚠ REVIEW' : pending > 0 ? 'NOT YET CHECKED' : 'VERIFIED ✓', compromised > 0 ? '#ff4d4d' : pending > 0 ? '#c084fc' : '#00ffb4'],
                     ].map(([k, v, c]) => (
                       <div key={k} className="flex justify-between items-start pb-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
                         <span className="font-mono-cus text-[10px] tracking-[1.5px]" style={{ color: 'rgba(255,255,255,0.6)' }}>{k}</span>
@@ -701,54 +706,35 @@ export default function AnalysisPage() {
                     : <CheckCircle2  size={15} style={{ color: '#00ffb4', flexShrink: 0 }} />}
                   <div>
                     <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: compromised > 0 ? '#ff4d4d' : '#00ffb4' }}>
-                      {compromised > 0 ? 'TAMPER RISK — REVIEW FIRST' : 'CHAIN OF CUSTODY PREPARED'}
+                      {compromised > 0 ? 'TAMPER RISK — REVIEW FIRST' : 'CHAIN OF CUSTODY LOGGED'}
                     </p>
                     <p className="font-mono-cus text-[10px] tracking-wide mt-0.5" style={{ color: 'rgba(255,255,255,0.6)' }}>
-                      {compromised > 0 ? 'FIX COMPROMISED RECORDS BEFORE SEALING' : 'AWAITING OFFICER CONFIRMATION'}
+                      {compromised > 0 ? 'INVESTIGATE ALTERED OR MISSING FILES' : 'RUN A CASE CHECK BEFORE SIGN-OFF'}
                     </p>
                   </div>
                 </motion.div>
               </div>
             </div>
 
-            {/* Blockchain hash preview */}
-            {aggregateHash && (
-              <Card>
-                <CardHeader icon={Fingerprint} iconColor="#a855f7" label="AGGREGATE HASH PREVIEW" sub="SHA-256 fingerprint that will be sealed" />
-                <BlockchainVisualizer hash={aggregateHash} autoPlay />
-                <p className="font-mono-cus text-[10px] break-all leading-relaxed mt-4 p-3 rounded-lg"
-                  style={{ background: 'rgba(0,255,180,0.03)', border: '1px solid rgba(0,255,180,0.1)', color: 'rgba(0,255,180,0.71)' }}
-                >
-                  {aggregateHash}
-                </p>
-              </Card>
+            {/* Case check: re-hash the case's files and walk the ledger chain */}
+            {caseCheck.state === 'done' && <CaseCheckReport report={caseCheck.report} chain={caseCheck.chain} />}
+            {caseCheck.state === 'error' && (
+              <p role="alert" className="font-mono-cus text-[11px] rounded-lg p-3"
+                style={{ color: '#ff6b6b', background: 'rgba(255,77,77,0.05)', border: '1px solid rgba(255,77,77,0.25)' }}>
+                CASE CHECK FAILED · {caseCheck.error}
+              </p>
             )}
-
-            {/* Double-confirm seal button */}
             <motion.button
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.99 }}
-              onClick={() => confirmStep === 0 ? setConfirmStep(1) : setConfirmStep(2)}
-              className="w-full py-4 rounded-xl font-bold font-mono-cus tracking-widest flex justify-center items-center gap-3 transition-all"
-              style={{
-                background: confirmStep === 0
-                  ? 'rgba(255,255,255,0.04)'
-                  : compromised > 0 ? 'rgba(255,77,77,0.85)' : 'rgba(0,255,180,0.12)',
-                border: confirmStep === 0
-                  ? '1px solid rgba(255,255,255,0.12)'
-                  : compromised > 0 ? '1px solid rgba(255,77,77,0.6)' : '1px solid rgba(0,255,180,0.35)',
-                color: confirmStep === 0
-                  ? 'rgba(255,255,255,0.6)'
-                  : compromised > 0 ? '#fff' : '#00ffb4',
-              }}
+              onClick={runCaseCheck}
+              disabled={caseCheck.state === 'running'}
+              className="w-full py-4 rounded-xl font-bold font-mono-cus tracking-widest flex justify-center items-center gap-3 transition-all disabled:cursor-wait"
+              style={{ background: 'rgba(0,255,180,0.12)', border: '1px solid rgba(0,255,180,0.35)', color: '#00ffb4' }}
             >
-              {confirmStep === 1 && <Lock size={16} />}
-              {confirmStep === 0
-                ? 'VERIFY & PREPARE TO SEAL'
-                : compromised > 0
-                  ? `⚠ FINAL WARNING: SEAL DESPITE ${compromised} COMPROMISED RECORD${compromised > 1 ? 'S' : ''}`
-                  : `CONFIRM: SEAL CASE ${activeCaseId} TO BLOCKCHAIN`
-              }
+              {caseCheck.state === 'running'
+                ? <><RefreshCw size={15} className="animate-spin" aria-hidden="true" /> RE-HASHING FILES & WALKING CHAIN…</>
+                : <><Link2 size={15} aria-hidden="true" /> {caseCheck.state === 'done' ? 'RE-RUN' : 'RUN'} CASE CHECK · {activeCaseId}</>}
             </motion.button>
           </motion.div>
         )}
