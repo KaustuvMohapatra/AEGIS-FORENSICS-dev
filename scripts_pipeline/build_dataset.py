@@ -10,14 +10,14 @@ with the first version of this script it:
 * removes exact duplicates (by SHA-256). The malaria download contains every
   image twice, which made ~39% of the old "blood" class duplicates that could
   land on both sides of the train/validation split;
-* finds the GI-bleeding Lesion/Normal folders wherever they sit (the old paths
-  missed the extra GastrointestinalBleeding/ level, so all 226 were skipped);
+* includes the 226 GI-bleeding images, which the old script skipped twice over:
+  they sit one folder deeper than its paths, and they are .bmp files;
 * stops with an error if a source folder is missing or still holds Git LFS
   pointer files, instead of silently copying nothing;
 * walks folders in sorted order, so the output is the same on every machine;
 * splits train/val/test (70/15/15) itself, keeping related images together
   (all cells cut from one malaria slide photo; every augmented copy of one
-  BCCD blood-smear image) and stratifying by label *and* source dataset, so the
+  BCCD blood-smear image; all frames from one capsule-endoscopy exam) and stratifying by label *and* source dataset, so the
   test set can report accuracy per source.
 """
 
@@ -33,7 +33,7 @@ from split_ballistics import SPLITS, assign_splits  # noqa: E402
 
 SOURCE_DIR = "./aegis_data/bloodstain"           # raw source datasets
 OUTPUT_DIR = "./aegis_data/bloodstain_dataset"   # training corpus (rebuilt from scratch)
-VALID_EXT = (".jpg", ".jpeg", ".png")
+VALID_EXT = (".jpg", ".jpeg", ".png", ".bmp")
 LFS_PREFIX = b"version https://git-lfs"
 
 SPLIT_FRACTIONS = (0.70, 0.15, 0.15)
@@ -58,6 +58,10 @@ def group_key(source, path, digest):
     name = os.path.basename(path)
     if source == "malaria" and "_cell_" in name:
         return "malaria:" + name.split("_cell_")[0]          # one slide photo -> many cell crops
+    if source == "gi_bleeding":                             # <patient>_<date>_<frame>.bmp -> one exam
+        parts = os.path.splitext(name)[0].split("_")
+        if len(parts) >= 3:
+            return "gi:" + "_".join(parts[:2])
     if source == "blood_cells":
         m = _BCCD_RE.match(name)
         if m:                                                 # BCCD image N and its augmented copies _N_*

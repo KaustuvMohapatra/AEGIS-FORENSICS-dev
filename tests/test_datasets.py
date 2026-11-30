@@ -174,7 +174,7 @@ def blood_sources(tmp_path, monkeypatch):
     _img(s / "blood/blood_cell/dataset-master/JPEGImages/a.jpg", b"cell-a")
     _img(s / "blood/malaria_blood/cell_images/Parasitized/p.png", b"malaria-p")
     _img(s / "blood/malaria_blood/cell_images/cell_images/Parasitized/p.png", b"malaria-p")  # nested duplicate
-    _img(s / "blood/gastrointestinal_bleeding/GastrointestinalBleeding/Lesion/l.jpg", b"lesion")
+    _img(s / "blood/gastrointestinal_bleeding/GastrointestinalBleeding/Lesion/7214_20220628_00008.bmp", b"lesion")
     _img(s / "blood/gastrointestinal_bleeding/GastrointestinalBleeding/Normal/n.jpg", b"normal")
     _img(s / "blood/wound/data_wound_seg/train_images/w.png", b"wound")
     _img(s / "blood/wound/data_wound_seg/train_masks/w.png", b"mask")                          # not used
@@ -227,6 +227,13 @@ def test_build_dataset_keeps_related_images_in_one_split(tmp_path, monkeypatch):
     assert len({r["group"] for r in rows if r["source"] == "blood_cells"}) == 30
     for source in ("malaria", "blood_cells", "ham10000"):   # every source reaches the test split
         assert any(r["source"] == source and r["split"] == "test" for r in rows)
+
+
+def test_gi_frames_from_one_exam_share_a_group():
+    assert build_dataset.group_key("gi_bleeding", "x/Lesion/72140026681_20220628_00008.bmp", "h1") == \
+        build_dataset.group_key("gi_bleeding", "x/Normal/72140026681_20220628_00031.bmp", "h2")
+    assert build_dataset.group_key("gi_bleeding", "a/72140026681_20220628_00008.bmp", "h") != \
+        build_dataset.group_key("gi_bleeding", "a/72140026681_20220701_00008.bmp", "h")
 
 
 def test_build_dataset_fails_loudly(blood_sources):
