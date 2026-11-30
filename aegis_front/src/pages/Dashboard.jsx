@@ -33,7 +33,8 @@ export default function Dashboard() {
         uploadData.file,
         uploadData.moduleType,
         'Field Operator',
-        'CAS-QUICK'
+        'CAS-QUICK',
+        { clientHash: uploadData.hash },
       )
 
       // Merge CNN results into the evidence object

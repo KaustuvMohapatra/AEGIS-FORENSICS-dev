@@ -23,18 +23,25 @@ function Field({ label, value, mono = false, dim = false }) {
   )
 }
 
+// 20.2961, -85.8245 → "20.2961°N, 85.8245°W"
+const formatCoords = (lat, lng) =>
+  `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(4)}°${lng >= 0 ? 'E' : 'W'}`
+
 // ── Grab GPS + timestamp + device from browser ────────────
 const captureBrowserMetadata = () => {
   return new Promise((resolve) => {
     const metadata = {
       timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC',
       deviceType: /Mobile|Android|iP(ad|hone)/.test(navigator.userAgent) ? 'Mobile Device' : 'Desktop Workstation',
-      location: 'Locating...'
+      location: 'Locating...',
+      coords: null,
     }
     if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          metadata.location = `${pos.coords.latitude.toFixed(4)}°N, ${pos.coords.longitude.toFixed(4)}°E`
+          const { latitude: lat, longitude: lng } = pos.coords
+          metadata.coords   = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) }
+          metadata.location = formatCoords(lat, lng)
           resolve(metadata)
         },
         () => { metadata.location = 'Location Access Denied'; resolve(metadata) },
@@ -107,9 +114,12 @@ export default function CapturePage() {
       const aiResults = await analyzeEvidenceAtBackend(
         evidence.file,
         evidence.moduleType,
-        `${officer} (${badge})`,
-        caseNum
+        officer.trim(),
+        caseNum.trim(),
+        { clientHash: evidence.hash, badge: badge.trim(), gps: metaInfo.coords },
       )
+      toast.success('EVIDENCE SEALED',
+        `Ledger record #${aiResults.ledger_id}` + (aiResults.transit_verified ? ' · device hash matches server hash.' : '.'))
 
       // Save to local store with ALL fields including CNN results
       add({

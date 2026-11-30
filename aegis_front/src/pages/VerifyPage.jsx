@@ -7,6 +7,7 @@ import {
   FileWarning, Eye
 } from 'lucide-react'
 import { verifySuspect, listSuspects, verifyEvidenceIntegrity, verifyCaseIntegrity, getLedger } from '../utils/api'
+import ChainCheckCard from '../components/ChainCheckCard'
 
 // ── Verdict configs ───────────────────────────────────────────────
 const FACE_VERDICT = {
@@ -432,6 +433,9 @@ function IntegrityTab() {
 
   return (
     <div className="flex flex-col gap-5">
+      {/* Whole-ledger hash chain */}
+      <ChainCheckCard />
+
       {/* Controls row */}
       <div className="grid gap-4" style={{ gridTemplateColumns: '1fr 1fr' }}>
         {/* Single record */}
@@ -534,14 +538,16 @@ function IntegrityTab() {
               <SIcon size={28} style={{ color: src.color, flexShrink: 0 }} />
               <div className="flex-1">
                 <p className="font-mono-cus text-[11px] tracking-[2.5px]" style={{ color: src.color }}>{src.label}</p>
-                <p className="font-display text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.4)' }}>{src.sub}</p>
+                <p className="font-display text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                  {singleResult.ledger_record_intact === false ? singleResult.detail : src.sub}
+                </p>
               </div>
               <div className="text-right shrink-0">
                 <p className="font-mono-cus text-[8px] mb-0.5" style={{ color: 'rgba(255,255,255,0.25)' }}>EVIDENCE ID</p>
                 <p className="font-mono-cus text-[13px]" style={{ color: src.color }}>#{singleResult.evidence_id}</p>
               </div>
             </div>
-            {singleResult.result === 'TAMPERED' && (
+            {singleResult.result === 'TAMPERED' && singleResult.original_hash !== singleResult.recomputed_hash && (
               <HashDiff original={singleResult.original_hash} recomputed={singleResult.recomputed_hash} />
             )}
             {singleResult.result === 'INTACT' && (
@@ -716,7 +722,7 @@ export default function VerifyPage() {
         {(() => {
           const footerItems = tab === 'suspect' ? [
             { color: '#00ffb4', icon: ScanFace,    title: 'Embedding Extraction', body: 'FaceNet encodes every face into 128 numbers representing biometric structure — not pixels.' },
-            { color: '#a855f7', icon: Eye,          title: 'Euclidean Distance',   body: 'L2 distance between two embeddings. Lower = more similar. Distance ≤ 0.40 = confirmed match.' },
+            { color: '#a855f7', icon: Eye,          title: 'Euclidean Distance',   body: 'L2 distance between two embeddings. Lower = more similar. At or below the model threshold (0.80 for FaceNet L2) counts as a match.' },
             { color: '#f59e0b', icon: Lock,         title: 'Sealed to Ledger',     body: 'Every verification — pass or fail — is immutably written to the evidence ledger with a hash.' },
           ] : [
             { color: '#00ffb4', icon: Hash,         title: 'Original Hash',        body: 'SHA-256 fingerprint computed the instant a photo is captured and sealed to the SQLite ledger.' },

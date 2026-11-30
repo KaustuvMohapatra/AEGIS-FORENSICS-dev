@@ -13,12 +13,26 @@ export function resolveImageUrl(record) {
   return `${API_BASE}/${raw.replace(/^\/+/, "")}`;
 }
 
+// Optional chain-of-custody fields, sent only when present.
+//   clientHash – SHA-256 computed on the capture device; the server rejects the
+//                upload if the bytes it received hash differently.
+//   badge, gps – { lat, lng } numbers from the browser's geolocation.
+function appendCustody(fd, { clientHash, badge, gps } = {}) {
+  if (clientHash) fd.append("client_hash", clientHash);
+  if (badge) fd.append("badge", badge);
+  if (gps && Number.isFinite(gps.lat) && Number.isFinite(gps.lng)) {
+    fd.append("gps_lat", String(gps.lat));
+    fd.append("gps_lng", String(gps.lng));
+  }
+}
+
 // ── Core forensic analysis ────────────────────────────────────────
-export const analyzeEvidenceAtBackend = async (file, moduleType, officerName = "Unknown Officer", caseNum = "CAS-UNKNOWN") => {
+export const analyzeEvidenceAtBackend = async (file, moduleType, officerName = "Unknown Officer", caseNum = "CAS-UNKNOWN", custody = {}) => {
   const fd = new FormData();
   fd.append("file", file);
   fd.append("officer_name", officerName);
   fd.append("case_num", caseNum);
+  appendCustody(fd, custody);
   try {
     if (moduleType === "facial_recognition" || moduleType === "face") {
       const res = await fetch(`${BACKEND_URL}/analyze-face`, { method: "POST", body: fd });
@@ -33,12 +47,13 @@ export const analyzeEvidenceAtBackend = async (file, moduleType, officerName = "
 };
 
 // ── 1-to-1 suspect verification ───────────────────────────────────
-export const verifySuspect = async (file, suspectName, officerName = "Unknown Officer", caseNum = "CAS-UNKNOWN") => {
+export const verifySuspect = async (file, suspectName, officerName = "Unknown Officer", caseNum = "CAS-UNKNOWN", custody = {}) => {
   const fd = new FormData();
   fd.append("file", file);
   fd.append("suspect_name", suspectName);
   fd.append("officer_name", officerName);
   fd.append("case_num", caseNum);
+  appendCustody(fd, custody);
   try {
     const res = await fetch(`${BACKEND_URL}/verify-suspect`, { method: "POST", body: fd });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "Verification failed.");
@@ -90,6 +105,14 @@ export const verifyCaseIntegrity = async (caseNum, officerName = "Unknown Office
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "Case integrity check failed.");
     return await res.json();
   } catch (e) { console.error("verifyCaseIntegrity:", e); throw e; }
+};
+
+// ── Whole-ledger hash chain check ─────────────────────────────────
+// Returns: { valid, total, head_hash, first_broken_id, issues: [{ evidence_id, problem, detail }] }
+export const verifyLedgerChain = async () => {
+  const res = await fetch(`${BACKEND_URL}/verify-chain`);
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "Chain verification failed.");
+  return await res.json();
 };
 
 // ── Full ledger ───────────────────────────────────────────────────
