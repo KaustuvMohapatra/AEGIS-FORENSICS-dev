@@ -9,6 +9,7 @@ import PhaseTimeline        from '../components/PhaseTimeline'
 import BlockchainVisualizer from '../components/BlockchainVisualizer'
 import { useEvidenceStore } from '../hooks/useEvidenceStore'
 import { analyzeEvidenceAtBackend } from '../utils/api'
+import { useToast } from '../components/Toast'
 
 export default function Dashboard() {
   const [evidence,     setEvidence]     = useState(null)
@@ -17,6 +18,7 @@ export default function Dashboard() {
   // Pull live count from store so it updates dynamically
   const { add, log, fetchLedger } = useEvidenceStore()
   const navigate = useNavigate()
+  const toast    = useToast()
 
   // Fetch ledger on mount so stats are accurate
   useEffect(() => { fetchLedger() }, [fetchLedger])
@@ -58,7 +60,7 @@ export default function Dashboard() {
       setEvidence(enriched)
     } catch (err) {
       console.error('Quick analysis failed:', err)
-      alert(err.message)
+      toast.error('QUICK ANALYSIS FAILED', err.message)
     } finally {
       setIsAnalyzing(false)
     }
@@ -98,7 +100,7 @@ export default function Dashboard() {
         </motion.p>
       </div>
 
-      <StatsBar />
+      <StatsBar log={log} />
       <PhaseTimeline activePhase={evidence ? 3 : null} />
 
       {/* ── Upload zone or CNN results ── */}

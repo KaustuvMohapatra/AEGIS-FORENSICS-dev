@@ -1,5 +1,17 @@
 // src/utils/api.js
-const BACKEND_URL = "http://127.0.0.1:10000";
+// Single source of truth for the backend location.
+// Override per environment with VITE_API_BASE_URL (see .env.example).
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:10000").replace(/\/+$/, "");
+const BACKEND_URL = API_BASE;
+
+// Resolve an evidence image URL from whatever the backend sends:
+// a full URL, "/uploads/..." or a bare "uploads/..." path.
+export function resolveImageUrl(record) {
+  const raw = record?.file_path || record?.image_url || record?.url || null;
+  if (!raw) return null;
+  if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
+  return `${API_BASE}/${raw.replace(/^\/+/, "")}`;
+}
 
 // ── Core forensic analysis ────────────────────────────────────────
 export const analyzeEvidenceAtBackend = async (file, moduleType, officerName = "Unknown Officer", caseNum = "CAS-UNKNOWN") => {

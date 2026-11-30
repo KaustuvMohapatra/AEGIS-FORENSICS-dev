@@ -8,6 +8,7 @@ import TiltedEvidenceCard   from '../components/TiltedEvidenceCard'
 import { useEvidenceStore } from '../hooks/useEvidenceStore'
 import { CheckCircle2, MapPin, User, FileDigit } from 'lucide-react'
 import { analyzeEvidenceAtBackend } from '../utils/api'
+import { useToast } from '../components/Toast'
 
 // ── Small metadata field display ──────────────────────────
 function Field({ label, value, mono = false, dim = false }) {
@@ -53,6 +54,8 @@ export default function CapturePage() {
   const [caseNum,      setCaseNum]      = useState('')
   const [sealed,       setSealed]       = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
+  const [showMissing,  setShowMissing]  = useState(false)
+  const toast = useToast()
 
 
   const location = useLocation()
@@ -84,8 +87,15 @@ export default function CapturePage() {
   // ── Step 2: Officer clicks SEAL ───────────────────────
   const handleSeal = async () => {
     if (!evidence) return
-    if (!officer || !badge || !caseNum) {
-      alert('CRITICAL: All Officer Details (Name, Badge, Case #) must be filled before sealing evidence.')
+    const missing = [
+      !officer.trim() && 'officer name',
+      !badge.trim()   && 'badge number',
+      !caseNum.trim() && 'case number',
+    ].filter(Boolean)
+    if (missing.length) {
+      setShowMissing(true)
+      const list = missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}` : missing[0]
+      toast.warning('OFFICER DETAILS REQUIRED', `Fill in the ${list} before sealing evidence.`)
       return
     }
 
@@ -136,7 +146,7 @@ export default function CapturePage() {
 
     } catch (error) {
       console.error('Pipeline Error:', error)
-      alert(error.message)
+      toast.error('SEAL FAILED', error.message)
       setSealed(false)
     } finally {
       setIsProcessing(false)
@@ -225,21 +235,30 @@ export default function CapturePage() {
                 { label: 'OFFICER NAME', val: officer,  set: setOfficer,  ph: 'Off. R. Sharma'   },
                 { label: 'BADGE NUMBER', val: badge,    set: setBadge,    ph: 'OD-4471'          },
                 { label: 'CASE NUMBER',  val: caseNum,  set: setCaseNum,  ph: 'CAS-2024-0042'    },
-              ].map(f => (
+              ].map(f => {
+                const invalid = showMissing && !f.val.trim()
+                const idleBorder = invalid ? 'rgba(255,77,77,0.6)' : 'rgba(255,255,255,0.07)'
+                return (
                 <div key={f.label}>
-                  <p className="font-mono-cus text-[9px] tracking-[2px] mb-1" style={{ color: 'rgba(0,255,180,0.3)' }}>{f.label}</p>
+                  <label htmlFor={`officer-${f.label}`} className="block font-mono-cus text-[9px] tracking-[2px] mb-1" style={{ color: invalid ? '#ff4d4d' : 'rgba(0,255,180,0.3)' }}>
+                    {f.label} <span aria-hidden="true">*</span>
+                  </label>
                   <input
+                    id={`officer-${f.label}`}
                     value={f.val}
                     onChange={e => f.set(e.target.value)}
                     placeholder={f.ph}
                     disabled={sealed}
+                    required
+                    aria-invalid={invalid}
                     className="w-full rounded-lg px-3 py-2 font-mono-cus text-xs outline-none transition-all disabled:opacity-50"
-                    style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.7)' }}
+                    style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${idleBorder}`, color: 'rgba(255,255,255,0.7)' }}
                     onFocus={e => e.target.style.borderColor = 'rgba(0,255,180,0.3)'}
-                    onBlur={e  => e.target.style.borderColor = 'rgba(255,255,255,0.07)'}
+                    onBlur={e  => e.target.style.borderColor = idleBorder}
                   />
                 </div>
-              ))}
+                )
+              })}
             </div>
           </div>
 

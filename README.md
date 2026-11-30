@@ -184,7 +184,7 @@ AEGIS-FORENSIC/
 ### Prerequisites
 
 - **Python 3.10+**
-- **Node.js 18+**
+- **Node.js 20.19+ or 22.12+** (required by Vite 8)
 - **Git**
 
 ### Step 1 — Clone
@@ -210,11 +210,11 @@ pip install fastapi uvicorn tensorflow deepface tf-keras \
             opencv-python python-multipart pillow numpy pandas
 
 # Start the API server
-uvicorn api.app:app --reload --port 8000
+uvicorn api.app:app --reload --port 10000
 ```
 
-> API will be live at `http://localhost:8000`
-> Interactive docs at `http://localhost:8000/docs`
+> API will be live at `http://localhost:10000`
+> Interactive docs at `http://localhost:10000/docs`
 
 ### Step 3 — Frontend
 
@@ -225,6 +225,10 @@ npm run dev
 ```
 
 > UI will be live at `http://localhost:5173`
+>
+> The UI talks to the API at `http://127.0.0.1:10000` by default. To point it somewhere else
+> (e.g. a deployed backend), copy `aegis_front/.env.example` to `aegis_front/.env.local`
+> and set `VITE_API_BASE_URL`.
 
 ### Step 4 — Add Suspects to Watchlist
 

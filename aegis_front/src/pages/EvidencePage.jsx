@@ -5,19 +5,7 @@ import { Database, ShieldAlert, CheckCircle2, Clock, X, RefreshCw, Fingerprint, 
 import EvidenceTable        from '../components/EvidenceTable'
 import BlockchainVisualizer from '../components/BlockchainVisualizer'
 import { useEvidenceStore } from '../hooks/useEvidenceStore'
-
-// ✅ Resolve image URL from whatever the backend sends.
-// Handles: full URL, "/uploads/..." path, or bare "uploads/..." filename.
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
-
-function resolveImageUrl(record) {
-  const raw = record?.file_path || record?.image_url || record?.url || null
-  if (!raw) return null
-  // Already a full URL
-  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw
-  // Relative path — prepend the API base, normalise double slashes
-  return `${API_BASE}/${raw.replace(/^\/+/, '')}`
-}
+import { resolveImageUrl } from '../utils/api'
 
 // ─────────────────────────────────────────────
 // Stat cell

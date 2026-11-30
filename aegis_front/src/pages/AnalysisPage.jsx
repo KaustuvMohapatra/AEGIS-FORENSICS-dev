@@ -11,15 +11,7 @@ import CrimeSceneMap      from '../components/CrimeSceneMap'
 import LetterGlitchHash   from '../components/LetterGlitchHash'
 import BlockchainVisualizer from '../components/BlockchainVisualizer'
 import { useEvidenceStore } from '../hooks/useEvidenceStore'
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
-
-function resolveImageUrl(record) {
-  const raw = record?.file_path || record?.image_url || record?.url || null
-  if (!raw) return null
-  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw
-  return `${API_BASE}/${raw.replace(/^\/+/, '')}`
-}
+import { resolveImageUrl } from '../utils/api'
 
 // ── Confidence bar ────────────────────────────────────────
 function ConfBar({ label, pct, color, delay = 0 }) {

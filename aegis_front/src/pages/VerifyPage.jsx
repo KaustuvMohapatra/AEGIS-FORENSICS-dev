@@ -8,8 +8,6 @@ import {
 } from 'lucide-react'
 import { verifySuspect, listSuspects, verifyEvidenceIntegrity, verifyCaseIntegrity, getLedger } from '../utils/api'
 
-const BACKEND_URL = 'http://127.0.0.1:8000'
-
 // ── Verdict configs ───────────────────────────────────────────────
 const FACE_VERDICT = {
   VERIFIED:        { icon: ShieldCheck, color: '#00ffb4', bg: 'rgba(0,255,180,0.06)',  border: 'rgba(0,255,180,0.25)',  label: 'IDENTITY VERIFIED',       sub: 'FaceNet confirms biometric match within threshold.' },

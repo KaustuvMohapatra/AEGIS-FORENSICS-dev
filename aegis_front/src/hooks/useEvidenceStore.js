@@ -1,81 +1,5 @@
-
-/*
 import { useState, useCallback, useEffect } from 'react'
-import { EVIDENCE_LOG } from '../utils/data'
-
-let _log = [...EVIDENCE_LOG]
-const _listeners = new Set()
-
-function notify() { _listeners.forEach(fn => fn([..._log])) }
-
-export function useEvidenceStore() {
-  const [log, setLog] = useState([..._log])
-  const [isLoading, setIsLoading] = useState(false)
-
-  const subscribe = useCallback(() => {
-    _listeners.add(setLog)
-    return () => _listeners.delete(setLog)
-  }, [])
-
-  useEffect(() => {
-    const unsubscribe = subscribe()
-    return unsubscribe
-  }, [subscribe])
-
-  const fetchLedger = useCallback(async () => {
-    setIsLoading(true)
-    try {
-      const response = await fetch('http://127.0.0.1:8000/get-ledger')
-      if (response.ok) {
-        const dbData = await response.json()
-        
-        // Map the Python SQLite rows into the format your React UI expects
-        // Make sure to map the new 'case_num' and 'file_path' columns!
-        const mappedLog = dbData.map(row => ({
-          id: `EVD-${String(row.id).padStart(4, '0')}`,
-          case_num: row.case_num,        // IMPORTANT: Mapping this for your dynamic filter
-          officer: row.officer_name,
-          time: row.timestamp,
-          hash: row.sha256_hash,
-          prediction: row.prediction,
-          confidence: row.confidence,
-          module: row.module_used,
-          filename: row.filename,
-          file_path: row.file_path,      // IMPORTANT: Mapping this so the Modal can find the image
-          status: 'verified',
-          gps: { label: 'Extracted via EXIF/Node' } 
-        }))
-
-        _log = mappedLog
-        notify()
-      }
-    } catch (error) {
-      console.error("Failed to fetch ledger from Aegis Core:", error)
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
-
-  const add = useCallback((entry) => {
-    const newEntry = {
-      id: entry.case || `EVD-${String(_log.length + 43).padStart(4, '0')}`,
-      case_num: entry.case_num || 'CAS-UNKNOWN',
-      file_path: entry.file_path || '',
-      officer: entry.officer || 'Unknown',
-      time: new Date().toISOString(),
-      hash: entry.hash || '',
-      status: 'verified',
-    }
-    _log = [newEntry, ..._log]
-    notify()
-    return newEntry
-  }, [])
-
-  return { log, add, fetchLedger, isLoading }
-}
-*/
-
-import { useState, useCallback, useEffect } from 'react'
+import { getLedger } from '../utils/api'
 
 // Global in-memory store — shared across all components
 let _log = []
@@ -92,13 +16,11 @@ export function useEvidenceStore() {
     return () => _listeners.delete(setLog)
   }, [])
 
-  // Pull real data from backend — fixes port 8000→10000
+  // Pull real data from the backend ledger
   const fetchLedger = useCallback(async () => {
     setIsLoading(true)
     try {
-      const res = await fetch('http://127.0.0.1:10000/get-ledger')
-      if (!res.ok) return
-      const dbData = await res.json()
+      const dbData = await getLedger()
 
       // Map SQLite rows → UI shape
       _log = dbData.map(row => ({
@@ -116,6 +38,7 @@ export function useEvidenceStore() {
         filename:   row.filename,
         file_path:  row.file_path,
         status:     row.integrity === 'compromised' ? 'compromised' : 'verified',
+        integrity:  row.integrity || 'unverified',  // raw: unverified | verified | compromised | missing
         gps:        { label: 'N/A' },
       }))
       notify()
@@ -143,6 +66,7 @@ export function useEvidenceStore() {
       filename:   entry.filename   || '',
       file_path:  entry.file_path  || '',
       status:     'verified',
+      integrity:  'unverified',
       gps:        entry.gps        || { label: 'N/A' },
     }
     _log = [newEntry, ..._log]

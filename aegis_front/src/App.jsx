@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import HyperspeedBackground from './components/HyperspeedBackground'
 import TopNav               from './components/TopNav'
+import { ToastProvider }    from './components/Toast'
 import Dashboard    from './pages/Dashboard'
 import CapturePage  from './pages/CapturePage'
 import EvidencePage from './pages/EvidencePage'
@@ -37,6 +38,7 @@ function NotFound() {
 export default function App() {
   return (
     <BrowserRouter>
+      <ToastProvider>
       <HyperspeedBackground />
       <TopNav />
       <main style={{ position:'relative', zIndex:1, maxWidth:1200, margin:'0 auto', padding:'80px 32px 80px' }}>
@@ -46,6 +48,7 @@ export default function App() {
         <span>AEGIS-FORENSICS v2.0 · AUTOMATED EVIDENCE GUARD & IDENTIFICATION SYSTEM</span>
         <span>SECURE · IMMUTABLE · ADMISSIBLE</span>
       </footer>
+      </ToastProvider>
     </BrowserRouter>
   )
 }

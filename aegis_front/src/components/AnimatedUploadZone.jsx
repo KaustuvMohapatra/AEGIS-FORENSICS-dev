@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { UploadCloud, FileImage, AlertCircle, Crosshair } from 'lucide-react'
+import { useToast } from './Toast'
 
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp', 'image/tiff']
 
@@ -18,6 +19,7 @@ export default function AnimatedUploadZone({ onFile }) {
   const [isDragReject, setDragReject]   = useState(false)
   const [isProcessing, setProcessing]   = useState(false)
   const [moduleType, setModuleType]     = useState('bloodstain')
+  const toast = useToast()
 
   const handleDrag = useCallback((e) => {
     e.preventDefault()
@@ -34,7 +36,11 @@ export default function AnimatedUploadZone({ onFile }) {
   }, [])
 
   const processFile = useCallback(async (file) => {
-    if (!file || !ACCEPTED.includes(file.type)) return
+    if (!file) return
+    if (!ACCEPTED.includes(file.type)) {
+      toast.warning('UNSUPPORTED FILE TYPE', `"${file.name}" is not an image. Use JPEG, PNG, WebP or TIFF.`)
+      return
+    }
     setProcessing(true)
     
     try {
@@ -55,11 +61,11 @@ export default function AnimatedUploadZone({ onFile }) {
       })
     } catch (error) {
       console.error("Local processing failed:", error);
-      alert("Failed to read file.");
+      toast.error('FILE READ FAILED', 'The file could not be read or hashed. Try selecting it again.')
     } finally {
       setProcessing(false)
     }
-  }, [onFile, moduleType])
+  }, [onFile, moduleType, toast])
 
   const handleDrop = useCallback((e) => {
     e.preventDefault()

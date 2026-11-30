@@ -1,33 +1,44 @@
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 
-const STATS = [
-  { label: 'CASES SEALED',  value: 2847, suffix: '' },
-  { label: 'HASH VERIFIED', value: 100,  suffix: '%' },
-  { label: 'TAMPER ALERTS', value: 8,    suffix: '',  accent: 'red' },
-  { label: 'BLOCKCHAIN TXS',value: 9412, suffix: '' },
-]
+// Derive headline numbers from the live ledger (see useEvidenceStore).
+// `integrity` is the raw backend state: unverified | verified | compromised | missing.
+function computeStats(log = []) {
+  const total    = log.length
+  const cases    = new Set(log.map(r => r.case_num).filter(Boolean)).size
+  const verified = log.filter(r => r.integrity === 'verified').length
+  const alerts   = log.filter(r => r.integrity === 'compromised' || r.integrity === 'missing').length
+  return [
+    { label: 'ACTIVE CASES',     value: cases,  suffix: '' },
+    { label: 'EVIDENCE RECORDS', value: total,  suffix: '' },
+    { label: 'HASH VERIFIED',    value: total ? Math.round((verified / total) * 100) : 0, suffix: '%' },
+    { label: 'TAMPER ALERTS',    value: alerts, suffix: '', accent: alerts > 0 ? 'red' : undefined },
+  ]
+}
 
 function useCountUp(target, duration = 1400, delay = 0) {
   const [val, setVal] = useState(0)
   useEffect(() => {
+    let raf
     const t = setTimeout(() => {
       const start = performance.now()
       const tick = (now) => {
         const p = Math.min((now - start) / duration, 1)
         const ease = 1 - Math.pow(1 - p, 3)
         setVal(Math.floor(ease * target))
-        if (p < 1) requestAnimationFrame(tick)
+        if (p < 1) raf = requestAnimationFrame(tick)
         else setVal(target)
       }
-      requestAnimationFrame(tick)
+      raf = requestAnimationFrame(tick)
     }, delay)
-    return () => clearTimeout(t)
+    // Cancel both the pending start and any in-flight frame so a new
+    // target (e.g. once the ledger loads) never races an old animation.
+    return () => { clearTimeout(t); cancelAnimationFrame(raf) }
   }, [target, duration, delay])
   return val
 }
 
-function StatCell({ stat, index }) {
+function StatCell({ stat, index, count }) {
   const val = useCountUp(stat.value, 1200, 400 + index * 100)
   return (
     <motion.div
@@ -35,7 +46,7 @@ function StatCell({ stat, index }) {
       animate={{ opacity: 1,  y:  0 }}
       transition={{ delay: 0.2 + index * 0.07, duration: 0.5, ease: [0.16,1,0.3,1] }}
       className="flex flex-col justify-center px-6 py-5"
-      style={{ borderRight: index < STATS.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}
+      style={{ borderRight: index < count - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}
     >
       <p
         className="font-mono-cus text-2xl font-bold leading-none mb-1"
@@ -50,7 +61,8 @@ function StatCell({ stat, index }) {
   )
 }
 
-export default function StatsBar() {
+export default function StatsBar({ log = [] }) {
+  const stats = computeStats(log)
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -58,12 +70,12 @@ export default function StatsBar() {
       transition={{ delay: 0.15 }}
       className="grid mb-8 rounded-xl overflow-hidden"
       style={{
-        gridTemplateColumns: `repeat(${STATS.length}, 1fr)`,
+        gridTemplateColumns: `repeat(${stats.length}, 1fr)`,
         background: 'rgba(8,13,24,0.8)',
         border: '1px solid rgba(255,255,255,0.06)',
       }}
     >
-      {STATS.map((s, i) => <StatCell key={s.label} stat={s} index={i} />)}
+      {stats.map((s, i) => <StatCell key={s.label} stat={s} index={i} count={stats.length} />)}
     </motion.div>
   )
 }
