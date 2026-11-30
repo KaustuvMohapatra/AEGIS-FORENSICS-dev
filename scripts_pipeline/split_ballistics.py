@@ -205,7 +205,7 @@ def write_split(items, assignment, groups, output_dir):
         shutil.copy2(it["path"], os.path.join(dest_dir, it["file"]))
         rows.append({"split": split, "label": it["label"], "file": it["file"], "group": gid, "sha256": it["sha256"]})
     with open(os.path.join(output_dir, "manifest.csv"), "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["split", "label", "file", "group", "sha256"])
+        writer = csv.DictWriter(f, fieldnames=["split", "label", "file", "group", "sha256"], lineterminator="\n")
         writer.writeheader()
         writer.writerows(sorted(rows, key=lambda r: (r["split"], r["label"], r["file"])))
     return rows
