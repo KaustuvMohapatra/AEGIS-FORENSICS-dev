@@ -1,0 +1,85 @@
+{
+  "model": "models/aegis_ballistics_model.keras (retrained with scripts_training/train_ballistics.py)",
+  "generated_at": "2026-11-30T11:15:20+00:00",
+  "split": "grouped by specimen, augmentation applied to train only",
+  "classes": [
+    "Breech_Face",
+    "Firing_Pin"
+  ],
+  "images": {
+    "train": {
+      "Breech_Face": {
+        "original": 128,
+        "augmented": 1280
+      },
+      "Firing_Pin": {
+        "original": 64,
+        "augmented": 640
+      }
+    },
+    "val": {
+      "Breech_Face": {
+        "original": 28,
+        "augmented": 0
+      },
+      "Firing_Pin": {
+        "original": 14,
+        "augmented": 0
+      }
+    },
+    "test": {
+      "Breech_Face": {
+        "original": 26,
+        "augmented": 0
+      },
+      "Firing_Pin": {
+        "original": 13,
+        "augmented": 0
+      }
+    }
+  },
+  "test": {
+    "accuracy": 1.0,
+    "correct": 39,
+    "total": 39,
+    "accuracy_95ci": [
+      0.9103,
+      1.0
+    ],
+    "confusion_matrix": [
+      [
+        26,
+        0
+      ],
+      [
+        0,
+        13
+      ]
+    ],
+    "per_class": {
+      "Breech_Face": {
+        "support": 26,
+        "recall": 1.0
+      },
+      "Firing_Pin": {
+        "support": 13,
+        "recall": 1.0
+      }
+    }
+  },
+  "baselines_on_same_test_split": {
+    "majority_class": {
+      "accuracy": 0.6667
+    },
+    "logistic_regression_on_pixel_mean_and_std": {
+      "accuracy": 1.0,
+      "correct": 39,
+      "total": 39
+    },
+    "note": "Two global pixel statistics separate the classes perfectly: the label tracks which imaging mode (breech-face vs firing-pin scan) produced the picture."
+  },
+  "old_pipeline_leakage": {
+    "split": "random 80/20 over originals + augmented copies (seed 123)",
+    "val_images_with_same_source_image_in_train": "600/600"
+  }
+}

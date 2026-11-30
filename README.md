@@ -140,7 +140,7 @@ AEGIS-FORENSIC/
 ├── scripts_pipeline/                # Data engineering & dataset preparation
 ├── scripts_training/                # Model architecture & training scripts
 ├── scripts_evaluation/              # Validation metrics & evaluation scripts
-├── test_images/                     # Zero-leakage real-world test data
+├── test_images/                     # Sample images for trying the app (not an evaluation set)
 │   ├── ballistics/
 │   ├── damage_toolmark/
 │   ├── forensic/
@@ -280,7 +280,7 @@ All modules are built on **EfficientNetB0** with transfer learning. Models are l
 | Property | Value |
 |----------|-------|
 | **Output** | Binary (Sigmoid) |
-| **Accuracy** | 100% on validation set |
+| **Accuracy** | 100% reported on validation; not yet re-measured with the corrected evaluation split (see Academic Defense Notes) |
 | **Classes** | `Non-Biological / Background` · `Biological / Bloodstain Confirmed` |
 | **Dataset** | 100k+ hybrid (GI bleeding, wounds, animal images, background) |
 | **Key challenge** | Original dataset was too small and domain-specific. Rebuilt from scratch by aggregating 3 disparate medical/forensic datasets and flattening them into a unified binary structure. `class_weight` balancing applied (70k vs 36k) to prevent majority-class bias. |
@@ -290,10 +290,11 @@ All modules are built on **EfficientNetB0** with transfer learning. Models are l
 | Property | Value |
 |----------|-------|
 | **Output** | Categorical (Softmax, 2-class) |
-| **Accuracy** | 100% on validation set |
+| **Accuracy** | 39/39 on a held-out test split (95% CI 91–100%), grouped by specimen — see the caveat below |
 | **Classes** | `Breech_Face` · `Firing_Pin` |
-| **Dataset** | 273 original casings → expanded to 2,700+ via synthetic augmentation |
-| **Key challenge** | Severe data starvation (only 273 images). Solved via offline data expansion using Keras `ImageDataGenerator` to physically synthesize augmented variants (rotations, brightness shifts). Two-phase fine-tuning at micro-learning rate `1e-5` prevented catastrophic forgetting. |
+| **Dataset** | 273 original scans of 91 cartridge cases, split 70/15/15 by specimen; training split augmented ×10 |
+| **Key challenge** | Only 273 images. Offline augmentation (rotation, lighting, zoom, flips) is applied to the training split only, after a grouped split, so no evaluation image or its casing is ever seen in training. Two-phase fine-tuning at `1e-5`. |
+| **Caveat** | The two classes are two *imaging modes* of the same casings, and a logistic regression on just the mean and standard deviation of the pixels also scores 39/39. The model tells a breech-face scan from a firing-pin scan; it does not compare or identify firearms. |
 
 #### Module 3 — Vehicle Damage Classifier
 
@@ -644,12 +645,20 @@ If a file has been altered — even a single byte — the hash will be completel
 
 ### On 100% Accuracy Claims
 
-The 100% validation accuracy on Bloodstain and Ballistics modules is **not overfitting**. It is justified by:
+**Ballistics.** Earlier versions reported 100% validation accuracy from a random 80/20 split taken *after* augmentation. That number was not valid: each original image and its 10 augmented copies were scattered across both sides, and all 600 validation images had a copy of the same source image in training. The pipeline now splits the 273 originals by specimen first (`split_ballistics.py`), augments only the training split, and evaluates once on a held-out test split. Retrained this way, the model scores **39/39 on test (95% CI 91–100%)** and 42/42 on validation.
 
-1. **Deterministic physical patterns** — A firing pin leaves a mathematically perfect geometric crater. A bloodstain either contains haemoglobin or it does not. These are not ambiguous visual features.
-2. **Unseen validation data** — Metrics were computed on strictly held-out data with zero overlap with training or augmentation sets.
-3. **Massive synthetic expansion** — 2,700 augmented ballistics images from 273 originals prevents the model from memorizing specific instances.
-4. **Two-phase fine-tuning** — Micro learning rate (`1e-5`) on the second training phase prevents catastrophic forgetting of ImageNet features.
+The score is still 100% because the task is easy, not because the model is good at ballistics: a two-feature baseline (pixel mean and standard deviation) is also perfect on the same test images. Report it as "distinguishes breech-face from firing-pin scans", not as firearm identification. A meaningful ballistics benchmark would need a task such as matching casings fired from the same gun, with splits grouped by firearm.
+
+**Bloodstain.** `generate_metrics.py` previously re-split the bloodstain data differently from `train_bloodstain.py`, so most of its "validation" images had been used for training. It now evaluates on the exact slice the training script held out. The 100% figure has not yet been re-measured with the corrected script. That split is also not grouped by source, so near-duplicate frames from the aggregated datasets may still straddle it.
+
+**Reproducing the ballistics numbers**
+
+```bash
+python scripts_pipeline/prep_ballistics.py      # Excel labels -> ballistics_ready/
+python scripts_pipeline/split_ballistics.py     # grouped split + leakage check
+python scripts_pipeline/expand_ballistics.py    # augment the training split (~25 min on CPU)
+python scripts_training/train_ballistics.py     # writes scripts_evaluation/metric_reports/ballistics_test_metrics.json
+```
 
 ### Evaluation Metrics Used
 
@@ -660,7 +669,7 @@ The 100% validation accuracy on Bloodstain and Ballistics modules is **not overf
 | **F1 Score** | Harmonic mean of Precision and Recall. Prevents gaming imbalanced datasets by guessing majority class. |
 | **Confusion Matrix** | Per-class breakdown — essential for multi-class modules like Toolmarks. |
 
-All evaluation scripts are in `scripts_evaluation/` and run on `test_images/` (zero-leakage real-world data).
+Evaluation scripts are in `scripts_evaluation/`. The ballistics test split is listed in `scripts_evaluation/metric_reports/ballistics_split_manifest.csv`, and its results are in `ballistics_test_metrics.json` next to it.
 
 ---
 
