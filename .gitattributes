@@ -9,3 +9,5 @@
 # Data Files & Spreadsheets
 *.xlsx filter=lfs diff=lfs merge=lfs -text
 *.csv filter=lfs diff=lfs merge=lfs -text
+# Small text manifest; keep it as a normal file so diffs are reviewable
+scripts_evaluation/metric_reports/ballistics_split_manifest.csv -filter -diff -merge text

@@ -22,6 +22,10 @@ dist/
 /ledger.db
 /uploads/
 
+# Derived by scripts_pipeline/split_ballistics.py (deterministic; the manifest
+# is kept in scripts_evaluation/metric_reports/)
+aegis_data/ballistics_split/
+
 # =========================
 # OS & Editor Files
 # =========================

@@ -1,46 +1,79 @@
+"""Offline augmentation for the ballistics TRAINING split only.
+
+Run split_ballistics.py first. Augmented copies are written next to their
+source image as aug_<source>_<n>_<random>.jpg, but only inside
+aegis_data/ballistics_split/train. Validation and test images are never
+augmented, so no copy of an evaluation image can end up in training.
+
+Re-running is safe: existing aug_* files are removed first and are never used
+as sources themselves.
+"""
+
 import os
+import sys
+
+import numpy as np
 import tensorflow as tf
 from tensorflow.keras.preprocessing.image import ImageDataGenerator, img_to_array, load_img
 
-#Source directory to focus for expanding data
-SOURCE_DIR = "aegis_data/ballistics_ready"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from split_ballistics import OUTPUT_DIR, check_split, is_augmented  # noqa: E402
 
-#Used to generate 10 new variations for every 1 original image
-MULTIPLIER = 10 
-print(f"Initializing Data Expansion Pipeline")
+SOURCE_DIR = os.path.join(OUTPUT_DIR, "train")
+MULTIPLIER = 10  # augmented copies per original
+SEED = 123
 
-# Configure the physics of our synthetic generation to focus heavily on rotation and lighting, as casing marks look completely different under different microscope lights.
+if not os.path.isdir(SOURCE_DIR):
+    sys.exit(f"{SOURCE_DIR} not found. Run scripts_pipeline/split_ballistics.py first.")
+
+print("Initializing Data Expansion Pipeline (training split only)")
+np.random.seed(SEED)
+tf.random.set_seed(SEED)
+
+# Rotation and lighting dominate: casing marks look very different under
+# different microscope lights and orientations.
 datagen = ImageDataGenerator(
     rotation_range=360,
     brightness_range=[0.5, 1.5],
     zoom_range=[0.8, 1.2],
     horizontal_flip=True,
     vertical_flip=True,
-    fill_mode='nearest'
+    fill_mode="nearest",
 )
 
-classes = [d for d in os.listdir(SOURCE_DIR) if os.path.isdir(os.path.join(SOURCE_DIR, d))]
 total_generated = 0
-
-for class_name in classes:
+for class_name in sorted(os.listdir(SOURCE_DIR)):
     class_path = os.path.join(SOURCE_DIR, class_name)
-    images = [f for f in os.listdir(class_path) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
-    print(f"Processing '{class_name}': Found {len(images)} original images.")
+    if not os.path.isdir(class_path):
+        continue
+    names = sorted(os.listdir(class_path))
+    stale = [n for n in names if is_augmented(n)]
+    for n in stale:
+        os.remove(os.path.join(class_path, n))
+    images = [n for n in names if n.lower().endswith((".png", ".jpg", ".jpeg")) and not is_augmented(n)]
+    print(f"Processing '{class_name}': {len(images)} originals"
+          + (f" (removed {len(stale)} old augmented files)" if stale else ""))
+
     for img_name in images:
-        img_path = os.path.join(class_path, img_name)
         try:
-            # Load image and convert to a shape the generator understands
-            img = load_img(img_path)
-            x = img_to_array(img)
+            x = img_to_array(load_img(os.path.join(class_path, img_name)))
             x = x.reshape((1,) + x.shape)
-            # Generate and save the new images directly into the same folder
-            i = 0
-            for batch in datagen.flow(x, batch_size=1, save_to_dir=class_path, save_prefix=f"aug_{img_name.split('.')[0]}", save_format='jpg'):
-                i += 1
+            stem = os.path.splitext(img_name)[0]
+            for i, _ in enumerate(datagen.flow(x, batch_size=1, seed=SEED + total_generated,
+                                               save_to_dir=class_path, save_prefix=f"aug_{stem}",
+                                               save_format="jpg"), start=1):
                 total_generated += 1
                 if i >= MULTIPLIER:
-                    break # Stop once we hit our multiplier for this specific image
+                    break
         except Exception as e:
             print(f"Error processing {img_name}: {e}")
 
-print(f"\nExpansion Complete! Generated {total_generated} new synthetic images.")
+print(f"\nExpansion complete: generated {total_generated} synthetic training images.")
+
+problems = check_split(OUTPUT_DIR)
+if problems:
+    print("LEAKAGE FOUND after augmentation:")
+    for p in problems[:20]:
+        print("  -", p)
+    sys.exit(1)
+print("Leakage check passed.")

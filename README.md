@@ -321,7 +321,8 @@ All modules are built on **EfficientNetB0** with transfer learning. Models are l
 |--------|---------|
 | `build_dataset.py` | Master pipeline. Aggregates disparate medical datasets, flattens nested structures, and builds the `blood vs non_blood` binary corpus. |
 | `prep_ballistics.py` | Pandas-based parser. Translates messy Excel boolean flags (merged headers, normalized newlines) into clean image directories. |
-| `expand_ballistics.py` | Solves data starvation via offline augmentation. Synthesizes 2,700 images from 273 originals. |
+| `split_ballistics.py` | Splits the 273 **original** casings into train / val / test (70/15/15) before any augmentation, grouped by specimen number so the breech-face and firing-pin scans of one casing never straddle a split. Writes `aegis_data/ballistics_split/` plus `manifest.csv`, and `--check` re-verifies an existing split. |
+| `expand_ballistics.py` | Offline augmentation (rotation, lighting, zoom, flips), ×10 per image, applied to the **training split only**. Re-runnable; refuses to finish if the leakage check fails. |
 
 ---
 

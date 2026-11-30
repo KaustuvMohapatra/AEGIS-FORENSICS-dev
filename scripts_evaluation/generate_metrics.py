@@ -10,30 +10,37 @@ MODELS_CONFIG = [
     {
         "name": "Ballistics",
         "model_path": "../models/aegis_ballistics_model.keras",
-        "data_dir": "../aegis_data/ballistics_ready",
+        # Held-out test split from scripts_pipeline/split_ballistics.py: grouped by
+        # specimen and never augmented. The old random split of ballistics_ready
+        # put augmented copies of every validation image into training.
+        "data_dir": "../aegis_data/ballistics_split/test",
         "label_mode": "categorical",
-        "needs_split": True #All images in one folder, needs 80/20 split
+        "split": None
     },
     {
         "name": "Damage",
         "model_path": "../models/aegis_damage_model_v3.keras",
         "data_dir": "../aegis_data/damage/data1a/validation",
         "label_mode": "categorical",
-        "needs_split": False #Already split by dataset creator
+        "split": None #Already split by dataset creator
     },
     {
         "name": "Toolmarks",
         "model_path": "../models/aegis_toolmarks_model.keras",
         "data_dir": "../aegis_data/toolmarks/NEU-DET/validation/images", 
         "label_mode": "categorical",
-        "needs_split": False #Already split by dataset creator
+        "split": None #Already split by dataset creator
     },
     {
         "name": "Bloodstain",
         "model_path": "../models/blood_detector.keras",
         "data_dir": "../aegis_data/bloodstain_dataset",
         "label_mode": "binary",
-        "needs_split": True #All images in one folder, needs 80/20 split
+        # train_bloodstain.py splits with ImageDataGenerator.flow_from_directory, which
+        # takes a fixed slice of each class's sorted files. Evaluate on that same
+        # slice; a seeded image_dataset_from_directory split picks different files,
+        # most of which the model was trained on.
+        "split": "flow_from_directory"
     }
 ]
 
@@ -59,14 +66,17 @@ for config in MODELS_CONFIG:
     print(f"Loading Data from:{config['data_dir']}...")
     
  
-    if config["needs_split"]:
-        val_dataset = tf.keras.utils.image_dataset_from_directory(
-            config["data_dir"], validation_split=0.2, subset="validation", seed=123,
-            image_size=IMAGE_SIZE, batch_size=BATCH_SIZE, label_mode=config["label_mode"]
+    if config["split"] == "flow_from_directory":
+        from tensorflow.keras.applications.efficientnet import preprocess_input
+        from tensorflow.keras.preprocessing.image import ImageDataGenerator
+        val_dataset = ImageDataGenerator(preprocessing_function=preprocess_input, validation_split=0.2).flow_from_directory(
+            config["data_dir"], target_size=IMAGE_SIZE, batch_size=BATCH_SIZE,
+            class_mode=config["label_mode"], subset="validation", shuffle=False
         )
+        val_dataset.class_names = sorted(val_dataset.class_indices, key=val_dataset.class_indices.get)
     else:
         val_dataset = tf.keras.utils.image_dataset_from_directory(
-            config["data_dir"], seed=123,
+            config["data_dir"], shuffle=False,
             image_size=IMAGE_SIZE, batch_size=BATCH_SIZE, label_mode=config["label_mode"]
         )
 
@@ -76,13 +86,15 @@ for config in MODELS_CONFIG:
     y_pred = []
 
     print(f"Running for {model_name}.")
-    for images, labels in val_dataset:
+    batches = (val_dataset[i] for i in range(len(val_dataset))) if config["split"] else val_dataset
+    for images, labels in batches:
+        labels = np.asarray(labels)
         raw_preds = model.predict(images, verbose=0)
         if config["label_mode"] == "categorical":
-            y_true.extend(np.argmax(labels.numpy(), axis=1))
+            y_true.extend(np.argmax(labels, axis=1))
             y_pred.extend(np.argmax(raw_preds, axis=1))
         elif config["label_mode"] == "binary":
-            y_true.extend(labels.numpy().astype(int).flatten())
+            y_true.extend(labels.astype(int).flatten())
             y_pred.extend((raw_preds > 0.5).astype(int).flatten())
 
     unique_labels = list(range(len(class_names)))
