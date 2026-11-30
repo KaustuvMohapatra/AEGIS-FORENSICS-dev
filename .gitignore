@@ -22,9 +22,9 @@ dist/
 /ledger.db
 /uploads/
 
-# Derived by scripts_pipeline/split_ballistics.py (deterministic; the manifest
-# is kept in scripts_evaluation/metric_reports/)
-aegis_data/ballistics_split/
+# Datasets live outside git: see datasets/README.md
+# (python scripts_pipeline/datasets.py fetch)
+aegis_data/
 
 # =========================
 # OS & Editor Files
@@ -40,11 +40,5 @@ Thumbs.db
 *.log
 metric_reports/.ipynb_checkpoints/
 
-# =========================
-# MASSIVE DATASET WARNING 
-# =========================
-# GitHub repositories should stay under 1GB. Pushing 100,000+ images 
-# directly to Git can severely bloat the repo and cause clone failures.
-# If your push hangs or fails, uncomment the line below to ignore the massive dataset,
-# and host the dataset on Google Drive / AWS S3 instead.
-# aegis_data/bloodstain_dataset/
+# Datasets: aegis_data/ is ignored above. The data is fetched with
+# scripts_pipeline/datasets.py and verified against datasets/manifests/.

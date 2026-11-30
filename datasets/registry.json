@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "root": "aegis_data",
+  "git_fallback": {
+    "commit": "d9fab453bb3f396261e64be5e623444cbba9dca3",
+    "note": "Last upstream commit that still tracks aegis_data/ in git. `python scripts_pipeline/datasets.py fetch --from-git` restores from it (needs Git LFS and LFS bandwidth)."
+  },
+  "datasets": [
+    {
+      "id": "ballistics",
+      "path": "ballistics",
+      "title": "Cartridge case scans (breech face / firing pin) + StudyInfo.xlsx",
+      "used_by": ["scripts_pipeline/prep_ballistics.py"],
+      "source": {"url": "https://tsapps.nist.gov/NRBTD", "note": "NIST Ballistics Toolmark Research Database; exact study not recorded in the repo"},
+      "licence": {"name": "U.S. Government work (NIST); check NBTRD terms", "confirmed": false},
+      "mirror": null
+    },
+    {
+      "id": "damage",
+      "path": "damage",
+      "title": "Car damage detection (data1a: 00-damage / 01-whole)",
+      "used_by": ["scripts_training/train_damage.py", "scripts_evaluation/generate_metrics.py"],
+      "source": {"url": "https://www.kaggle.com/datasets/anujms/car-damage-detection", "kaggle": "anujms/car-damage-detection", "note": "inferred from the data1a layout"},
+      "licence": {"name": "unknown", "confirmed": false},
+      "mirror": null
+    },
+    {
+      "id": "toolmarks",
+      "path": "toolmarks",
+      "title": "NEU surface defect database (NEU-DET, 6 classes)",
+      "used_by": ["scripts_training/train_toolmarks.py", "scripts_evaluation/generate_metrics.py"],
+      "source": {"url": "https://www.kaggle.com/datasets/kaustubhdikshit/neu-surface-defect-database", "kaggle": "kaustubhdikshit/neu-surface-defect-database", "note": "inferred from the NEU-DET/train|validation/images layout"},
+      "licence": {"name": "academic use (Northeastern University, China); redistribution terms unclear", "confirmed": false},
+      "mirror": null
+    },
+    {
+      "id": "blood_cells",
+      "path": "bloodstain/blood/blood_cell",
+      "title": "Blood cell images (BCCD + augmented subtype set)",
+      "used_by": ["scripts_pipeline/build_dataset.py"],
+      "source": {"url": "https://www.kaggle.com/datasets/paultimothymooney/blood-cells", "kaggle": "paultimothymooney/blood-cells", "note": "dataset-master / dataset2-master layout"},
+      "licence": {"name": "MIT (BCCD); check the Kaggle page", "confirmed": false},
+      "mirror": null
+    },
+    {
+      "id": "malaria",
+      "path": "bloodstain/blood/malaria_blood",
+      "title": "NIH malaria cell images (Parasitized / Uninfected)",
+      "used_by": ["scripts_pipeline/build_dataset.py"],
+      "source": {"url": "https://www.kaggle.com/datasets/iarunava/cell-images-for-detecting-malaria", "kaggle": "iarunava/cell-images-for-detecting-malaria", "note": "Contains the same 27,558 images twice (cell_images/ and cell_images/cell_images/). build_dataset.py de-duplicates."},
+      "licence": {"name": "U.S. NLM public data; check the Kaggle page", "confirmed": false},
+      "mirror": null
+    },
+    {
+      "id": "gi_bleeding",
+      "path": "bloodstain/blood/gastrointestinal_bleeding",
+      "title": "Gastrointestinal bleeding WCE images (226: Lesion / Normal)",
+      "used_by": ["scripts_pipeline/build_dataset.py"],
+      "source": {"url": "https://data.mendeley.com/datasets/8pbbjf274w/1", "doi": "10.17632/8pbbjf274w.1", "note": "matches the Mendeley record's 226 images, 113 per class"},
+      "licence": {"name": "see the Mendeley record", "confirmed": false},
+      "mirror": null
+    },
+    {
+      "id": "wound",
+      "path": "bloodstain/blood/wound",
+      "title": "Wound segmentation images (data_wound_seg)",
+      "used_by": ["scripts_pipeline/build_dataset.py"],
+      "source": {"url": null, "note": "Origin not recorded. Possibly kaggle leoscode/wound-segmentation-images; confirm before relying on it."},
+      "licence": {"name": "unknown", "confirmed": false},
+      "mirror": null
+    },
+    {
+      "id": "ham10000",
+      "path": "bloodstain/non_blood/animal_img",
+      "title": "HAM10000 dermatoscopic images (stored in a folder misleadingly named animal_img)",
+      "used_by": ["scripts_pipeline/build_dataset.py"],
+      "source": {"url": "https://doi.org/10.7910/DVN/DBW86T", "kaggle": "kmader/skin-cancer-mnist-ham10000"},
+      "licence": {"name": "CC BY-NC 4.0", "confirmed": false},
+      "mirror": null
+    },
+    {
+      "id": "animals10",
+      "path": "bloodstain/non_blood/skin_cancer",
+      "title": "Animals-10 (raw-img; stored in a folder misleadingly named skin_cancer)",
+      "used_by": ["scripts_pipeline/build_dataset.py"],
+      "source": {"url": "https://www.kaggle.com/datasets/alessiocorrado99/animals10", "kaggle": "alessiocorrado99/animals10"},
+      "licence": {"name": "GPL-2.0 (per Kaggle listing)", "confirmed": false},
+      "mirror": null
+    }
+  ],
+  "derived": [
+    {"path": "bloodstain_dataset", "built_by": "python scripts_pipeline/build_dataset.py"},
+    {"path": "ballistics_ready", "built_by": "python scripts_pipeline/prep_ballistics.py"},
+    {"path": "ballistics_split", "built_by": "python scripts_pipeline/split_ballistics.py && python scripts_pipeline/expand_ballistics.py"}
+  ]
+}

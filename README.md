@@ -135,6 +135,8 @@ AEGIS-FORENSIC/
 │   └── Jeffrey_Epstein.jpg          # Watchlist — filename = identity label
 │
 ├── uploads/                         # Persisted evidence images (served via /uploads)
+├── datasets/                        # Dataset registry + per-file SHA-256 manifests (data itself is not in git)
+├── aegis_data/                      # Training data, fetched locally (git-ignored)
 ├── ledger.db                        # SQLite hash-chained evidence ledger
 │
 ├── scripts_pipeline/                # Data engineering & dataset preparation
@@ -246,6 +248,10 @@ npm run dev
 > `git lfs install && git lfs pull` after cloning, otherwise they're small text pointer files and the
 > models report as offline.
 
+> **Training data is not in the repository.** You only need it to retrain or evaluate models,
+> not to run the app. See [`datasets/README.md`](datasets/README.md):
+> `python scripts_pipeline/datasets.py status`, then `fetch` and `verify --hash`.
+
 ### Running the tests
 
 The backend tests stub out TensorFlow, DeepFace and OpenCV, so they run in seconds without the models:
@@ -282,7 +288,7 @@ All modules are built on **EfficientNetB0** with transfer learning. Models are l
 | **Output** | Binary (Sigmoid) |
 | **Accuracy** | 100% reported on validation; not yet re-measured with the corrected evaluation split (see Academic Defense Notes) |
 | **Classes** | `Non-Biological / Background` · `Biological / Bloodstain Confirmed` |
-| **Dataset** | 100k+ hybrid (GI bleeding, wounds, animal images, background) |
+| **Dataset** | ~79k unique images from six source datasets (blood cells, malaria, GI bleeding, wounds vs. skin lesions, animals); the old corpus was 39% duplicates in the blood class, see [`datasets/README.md`](datasets/README.md) |
 | **Key challenge** | Original dataset was too small and domain-specific. Rebuilt from scratch by aggregating 3 disparate medical/forensic datasets and flattening them into a unified binary structure. `class_weight` balancing applied (70k vs 36k) to prevent majority-class bias. |
 
 #### Module 2 — Ballistics / Casing Classifier
@@ -320,7 +326,8 @@ All modules are built on **EfficientNetB0** with transfer learning. Models are l
 
 | Script | Purpose |
 |--------|---------|
-| `build_dataset.py` | Master pipeline. Aggregates disparate medical datasets, flattens nested structures, and builds the `blood vs non_blood` binary corpus. |
+| `datasets.py` | Fetches the raw datasets from their mirror (or git history), verifies every file against `datasets/manifests/`, and packages mirror archives. See [`datasets/README.md`](datasets/README.md). |
+| `build_dataset.py` | Builds the `blood` vs `non_blood` corpus from six source datasets, removing exact duplicates by SHA-256 and failing loudly on missing folders or LFS pointer files. |
 | `prep_ballistics.py` | Pandas-based parser. Translates messy Excel boolean flags (merged headers, normalized newlines) into clean image directories. |
 | `split_ballistics.py` | Splits the 273 **original** casings into train / val / test (70/15/15) before any augmentation, grouped by specimen number so the breech-face and firing-pin scans of one casing never straddle a split. Writes `aegis_data/ballistics_split/` plus `manifest.csv`, and `--check` re-verifies an existing split. |
 | `expand_ballistics.py` | Offline augmentation (rotation, lighting, zoom, flips), ×10 per image, applied to the **training split only**. Re-runnable; refuses to finish if the leakage check fails. |
