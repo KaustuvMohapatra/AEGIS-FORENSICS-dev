@@ -110,11 +110,12 @@ still rebuild from the original sources above.
   sit on both sides of the train/validation split. `build_dataset.py` now removes
   duplicates by SHA-256.
 * **GI-bleeding images were never used.** The old `build_dataset.py` looked for
-  `gastrointestinal_bleeding/Lesion`, but the images are one level deeper, so all 226 were
-  silently skipped. Fixed.
+  `gastrointestinal_bleeding/Lesion`, but the images are one level deeper, and they are
+  `.bmp` files, which it did not accept, so all 226 were silently skipped. Fixed. They come
+  from only 11 patient exams, and the split now keeps each exam together.
 * **Car damage:** 13 exact duplicate pairs, 3 of them across `training/` and `validation/`
   (out of 460 validation images).
 * **Toolmarks:** one duplicate pair inside `train/patches`.
 
-A bloodstain model trained on the old corpus should be retrained on the rebuilt one
-before its accuracy is quoted.
+The bloodstain model has been retrained on the rebuilt corpus; see
+`scripts_evaluation/metric_reports/bloodstain_test_metrics.json`.

@@ -1,0 +1,131 @@
+{
+  "model": "models/blood_detector.keras",
+  "generated_at": "2026-11-30T13:43:59+00:00",
+  "output": "sigmoid = P(blood); API maps > 0.5 to 'Biological / Bloodstain Confirmed'",
+  "split": "70/15/15, grouped (malaria slide photo, BCCD source image), stratified by label and source, exact duplicates removed",
+  "images": {
+    "train": {
+      "blood": 29904,
+      "non_blood": 25399
+    },
+    "val": {
+      "blood": 6400,
+      "non_blood": 5453
+    },
+    "test": {
+      "blood": 6401,
+      "non_blood": 5453
+    }
+  },
+  "test": {
+    "accuracy": 0.9978,
+    "correct": 11828,
+    "total": 11854,
+    "accuracy_95ci": [
+      0.9968,
+      0.9985
+    ],
+    "confusion": {
+      "blood_as_blood": 6391,
+      "blood_as_non_blood": 10,
+      "non_blood_as_blood": 16,
+      "non_blood_as_non_blood": 5437
+    },
+    "blood_recall": 0.9984,
+    "blood_precision": 0.9975,
+    "by_source": {
+      "animals10 (non_blood)": {
+        "correct": 3925,
+        "total": 3927,
+        "accuracy": 0.9995
+      },
+      "blood_cells (blood)": {
+        "correct": 1932,
+        "total": 1932,
+        "accuracy": 1.0
+      },
+      "gi_bleeding (blood)": {
+        "correct": 5,
+        "total": 12,
+        "accuracy": 0.4167
+      },
+      "gi_bleeding (non_blood)": {
+        "correct": 11,
+        "total": 24,
+        "accuracy": 0.4583
+      },
+      "ham10000 (non_blood)": {
+        "correct": 1501,
+        "total": 1502,
+        "accuracy": 0.9993
+      },
+      "malaria (blood)": {
+        "correct": 4134,
+        "total": 4134,
+        "accuracy": 1.0
+      },
+      "wound (blood)": {
+        "correct": 320,
+        "total": 323,
+        "accuracy": 0.9907
+      }
+    }
+  },
+  "baselines_on_test": {
+    "linear_on_8x8_thumbnail": {
+      "accuracy": 0.9572,
+      "accuracy_95ci": [
+        0.9534,
+        0.9607
+      ],
+      "by_source": {
+        "animals10 (non_blood)": {
+          "correct": 3851,
+          "total": 3927,
+          "accuracy": 0.9806
+        },
+        "blood_cells (blood)": {
+          "correct": 1747,
+          "total": 1932,
+          "accuracy": 0.9042
+        },
+        "gi_bleeding (blood)": {
+          "correct": 6,
+          "total": 12,
+          "accuracy": 0.5
+        },
+        "gi_bleeding (non_blood)": {
+          "correct": 17,
+          "total": 24,
+          "accuracy": 0.7083
+        },
+        "ham10000 (non_blood)": {
+          "correct": 1474,
+          "total": 1502,
+          "accuracy": 0.9814
+        },
+        "malaria (blood)": {
+          "correct": 4129,
+          "total": 4134,
+          "accuracy": 0.9988
+        },
+        "wound (blood)": {
+          "correct": 123,
+          "total": 323,
+          "accuracy": 0.3808
+        }
+      }
+    },
+    "majority_label_of_source_dataset": {
+      "accuracy": 0.998,
+      "correct": 11830,
+      "total": 11854
+    }
+  },
+  "previous_model_on_this_test": {
+    "note": "The previous blood_detector.keras output P(non_blood) while api/app.py reads a score above 0.5 as 'Biological / Bloodstain Confirmed'. Its 'corrected' figure is optimistic: that model was trained on a random split of the old corpus, so part of this test set was in its training data.",
+    "accuracy_as_served_by_api": 0.0056,
+    "accuracy_with_labels_read_correctly": 0.9944,
+    "gi_bleeding_with_labels_read_correctly": 0.361
+  }
+}

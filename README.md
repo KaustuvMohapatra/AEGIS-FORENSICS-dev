@@ -285,11 +285,12 @@ All modules are built on **EfficientNetB0** with transfer learning. Models are l
 
 | Property | Value |
 |----------|-------|
-| **Output** | Binary (Sigmoid) |
-| **Accuracy** | 100% reported on validation; not yet re-measured with the corrected evaluation split (see Academic Defense Notes) |
+| **Output** | Binary (Sigmoid) = P(blood) |
+| **Accuracy** | 99.78% on a held-out, grouped test split (11,828 / 11,854; 95% CI 99.68–99.85%), but only 16/36 on the one test where both classes look alike (GI endoscopy). See the caveat below |
 | **Classes** | `Non-Biological / Background` · `Biological / Bloodstain Confirmed` |
-| **Dataset** | ~79k unique images from six source datasets (blood cells, malaria, GI bleeding, wounds vs. skin lesions, animals); the old corpus was 39% duplicates in the blood class, see [`datasets/README.md`](datasets/README.md) |
-| **Key challenge** | Original dataset was too small and domain-specific. Rebuilt from scratch by aggregating 3 disparate medical/forensic datasets and flattening them into a unified binary structure. `class_weight` balancing applied (70k vs 36k) to prevent majority-class bias. |
+| **Dataset** | 79,010 unique images from six source datasets (blood: blood-cell smears, malaria cells, wounds, GI-bleeding frames; non-blood: HAM10000 skin lesions, Animals-10, normal GI frames). Split 70/15/15 by group (slide photo, source image, endoscopy exam), stratified by source |
+| **Training** | Frozen EfficientNetB0 (ImageNet) + Dropout + sigmoid head, class-weighted; embeddings cached so it trains on a CPU in ~16 min (`scripts_training/train_bloodstain.py`) |
+| **Caveat** | Almost every source dataset contains only one class, so the label is nearly a function of *which dataset* an image came from: predicting each image's label from its source alone scores 99.80%, slightly above the model. It recognises microscopy, wound photos, skin lesions and animals, not blood. A real bloodstain detector needs blood and non-blood examples from the same kind of scene (e.g. stained vs. clean fabric, floors, tools) |
 
 #### Module 2 — Ballistics / Casing Classifier
 
@@ -655,7 +656,7 @@ If a file has been altered — even a single byte — the hash will be completel
 
 The score is still 100% because the task is easy, not because the model is good at ballistics: a two-feature baseline (pixel mean and standard deviation) is also perfect on the same test images. Report it as "distinguishes breech-face from firing-pin scans", not as firearm identification. A meaningful ballistics benchmark would need a task such as matching casings fired from the same gun, with splits grouped by firearm.
 
-**Bloodstain.** `generate_metrics.py` previously re-split the bloodstain data differently from `train_bloodstain.py`, so most of its "validation" images had been used for training. It now evaluates on the exact slice the training script held out. The 100% figure has not yet been re-measured with the corrected script. That split is also not grouped by source, so near-duplicate frames from the aggregated datasets may still straddle it.
+**Bloodstain.** The deployed model's labels were inverted: it output P(non-blood), while the API reports a score above 0.5 as "Bloodstain Confirmed". On the new held-out test split it was right **0.56%** of the time as served. The model has been retrained (`train_bloodstain.py`) to output P(blood) on a de-duplicated corpus (the malaria download held every image twice; the GI-bleeding images had never been included) with a grouped split. It scores **99.78%** on test (95% CI 99.68–99.85%). That number mostly measures dataset recognition: a baseline that predicts from the source dataset alone scores 99.80%. On GI endoscopy, the only source with both classes, it gets 16/36. Those 36 images come from just two patient exams, so that estimate is very uncertain. Full numbers: `scripts_evaluation/metric_reports/bloodstain_test_metrics.json`.
 
 **Reproducing the ballistics numbers**
 
