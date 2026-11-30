@@ -6,4 +6,5 @@ opencv-python-headless
 numpy
 pandas
 tensorflow
+tf-keras
 Pillow

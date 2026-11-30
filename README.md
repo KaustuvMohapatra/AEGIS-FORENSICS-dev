@@ -51,7 +51,7 @@ AEGIS-Forensics bridges the gap between raw crime-scene data and actionable inte
 | **Biometric Identification** | Performs 1-to-1 and 1-to-many suspect matching using FaceNet (128-D embeddings) via DeepFace |
 | **Chain of Custody** | SHA-256 hashes every file at capture time, seals it to a SQLite ledger, and can re-verify integrity on demand |
 
-Every action an officer takes — upload, classify, identify, verify — is permanently recorded in an immutable `ledger.db` with timestamp, badge ID, case number, and cryptographic hash.
+Every action an officer takes — upload, classify, identify, verify — is recorded in a tamper-evident, hash-chained `ledger.db` with a UTC timestamp, badge ID, case number, GPS and cryptographic hash.
 
 ---
 
@@ -63,7 +63,7 @@ Every action an officer takes — upload, classify, identify, verify — is perm
 - **SHA-256 Evidence Sealing** — Every uploaded file is fingerprinted at the moment of capture
 - **Live Integrity Checker** — Re-hashes files on demand and flags any mismatch as TAMPERED
 - **Batch Case Audit** — Verifies every evidence file in a case in one click
-- **Immutable SQLite Ledger** — All events written with officer ID, timestamp, case number, GPS, and hash
+- **Hash-Chained SQLite Ledger** — Every record is sealed with SHA-256 over its contents and the previous record's seal, so edits, deletions and reordering are detectable
 - **Dynamic Case Analysis** — Aggregates all records for a case before reconstruction and sealing
 - **Defense-Tech UI** — Physics-based animations, scanline overlays, glitch text, HUD aesthetics
 
@@ -206,8 +206,7 @@ venv\Scripts\activate
 source venv/bin/activate
 
 # Install dependencies
-pip install fastapi uvicorn tensorflow deepface tf-keras \
-            opencv-python python-multipart pillow numpy pandas
+pip install -r requirements.txt
 
 # Start the API server
 uvicorn api.app:app --reload --port 10000
@@ -229,6 +228,32 @@ npm run dev
 > The UI talks to the API at `http://127.0.0.1:10000` by default. To point it somewhere else
 > (e.g. a deployed backend), copy `aegis_front/.env.example` to `aegis_front/.env.local`
 > and set `VITE_API_BASE_URL`.
+
+### Configuration (optional)
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `AEGIS_DB_PATH` | `./ledger.db` | SQLite ledger location |
+| `AEGIS_UPLOAD_DIR` | `./uploads` | Where evidence files are stored |
+| `AEGIS_SUSPECT_DIR` | `./suspect_database` | Watchlist images |
+| `AEGIS_MODEL_DIR` | `./models` | `.keras` model files |
+| `AEGIS_MAX_UPLOAD_MB` | `20` | Upload size limit |
+| `AEGIS_FACENET_THRESHOLD` | `0.80` | Match threshold for `/analyze-face` (DeepFace's default for FaceNet + L2) |
+| `AEGIS_CORS_ORIGINS` | `*` | Comma-separated allowed frontend origins; set this in production |
+| `VITE_API_BASE_URL` (frontend) | `http://127.0.0.1:10000` | Backend URL used by the UI |
+
+> The `.keras` models and several images in `test_images/` are stored with **Git LFS**. Run
+> `git lfs install && git lfs pull` after cloning, otherwise they're small text pointer files and the
+> models report as offline.
+
+### Running the tests
+
+The backend tests stub out TensorFlow, DeepFace and OpenCV, so they run in seconds without the models:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
 
 ### Step 4 — Add Suspects to Watchlist
 
@@ -312,6 +337,15 @@ All modules are built on **EfficientNetB0** with transfer learning. Models are l
 | `GET`  | `/get-ledger` | Fetch full evidence ledger (all cases) |
 | `GET`  | `/list-suspects` | List all images in `suspect_database/` |
 | `GET`  | `/get-verifications` | Fetch suspect verification history |
+| `GET`  | `/verify-chain` | Walk the hash-chained ledger and report altered, deleted or reordered records |
+
+Upload endpoints also accept optional chain-of-custody fields: `badge`, `gps_lat` + `gps_lng`, and
+`client_hash` (the SHA-256 the capture device computed). If `client_hash` doesn't match the bytes the
+server received, the upload is rejected with `422` and nothing is recorded.
+
+Uploads must decode fully as JPEG, PNG, WebP or TIFF (max 20 MB by default). Files are stored as
+`<sha256>.<ext>` with the extension taken from the decoded format, and an existing evidence file is
+never overwritten.
 
 **Static mounts:**
 - `GET /uploads/<filename>` — Serve persisted evidence images
@@ -321,28 +355,34 @@ All modules are built on **EfficientNetB0** with transfer learning. Models are l
 
 ### Cryptographic Integrity System
 
-Every piece of evidence goes through a three-stage cryptographic lifecycle:
+Integrity is protected at three points:
 
 ```
-CAPTURE                     SEAL                        VERIFY
-   │                          │                            │
-   ▼                          ▼                            ▼
-File uploaded            SHA-256 computed            Re-read file
-to FastAPI          ──►  from raw bytes         ──►  from disk
-                         stored in ledger.db          recompute SHA-256
-                                                       compare to ledger
-                                                            │
-                                              ┌─────────────┴──────────────┐
-                                              ▼                            ▼
-                                           INTACT                      TAMPERED
-                                    (hashes match)              (hashes differ)
-                                    integrity = verified         integrity = compromised
-                                                                 record flagged in ledger
+CAPTURE (browser)          SEAL (server)                        VERIFY (on demand)
+   │                          │                                     │
+   ▼                          ▼                                     ▼
+SHA-256 of the file    Re-hash the received bytes,         File check: re-hash the file on disk,
+computed on device ──► reject if ≠ device hash        ──►  compare with the ledger      → INTACT / TAMPERED / MISSING
+(client_hash)          Append ledger row with                Row check: recompute the row's seal
+                       row_hash = SHA-256(prev_hash +        → catches a stored hash edited to match a forged file
+                       sealed fields)                       Chain check (/verify-chain): walk every row
+                                                             → catches edits, deletions and reordering
 ```
+
+**Sealed fields:** case number, filename, file URL, officer, badge, timestamp, file SHA-256, device
+hash, module, prediction, confidence and GPS. The `integrity` status column is *not* sealed, because it
+changes with every check; each check is logged as its own row in `integrity_checks` instead.
+
+**Limit:** rows removed from the *end* of the ledger can't be detected from the database alone. Save
+the `head_hash` reported by `/verify-chain` outside the system (case notes, an email, a timestamping
+service) and compare against it later.
+
+Databases created before hash-chaining are migrated automatically on startup. Their existing rows are
+sealed as they are at that moment, so the chain says nothing about changes made to them earlier.
 
 Three database tables track the full audit trail:
 
-- **`evidence_ledger`** — Every capture event (case, officer, file, hash, prediction, integrity status)
+- **`evidence_ledger`** — Every capture event (case, officer, badge, GPS, file, hashes, prediction, integrity status, chain seal)
 - **`suspect_verifications`** — Every FaceNet verification run (distance, confidence, verdict)
 - **`integrity_checks`** — Every re-hash audit (original vs recomputed hash, flagged boolean)
 
