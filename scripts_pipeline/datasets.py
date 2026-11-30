@@ -253,17 +253,41 @@ def fetch_mirror(reg, ds, root, cache_dir):
     print(f"  extracted {n} files")
 
 
-def fetch_from_git(reg, ds, repo, remote="origin"):
-    """Restore a dataset's files from the commit in git_fallback (worktree only, not the index)."""
+def fetch_from_git(reg, ds, root, repo, remote="origin"):
+    """Restore a dataset from the git_fallback commit without touching the git index.
+
+    Ordinary files come from `git restore --worktree`; Git LFS files are copied
+    straight from the local LFS object store after `git lfs fetch`, so this works
+    even where LFS smudging is disabled.
+    """
     commit = reg["git_fallback"]["commit"]
     path = f"{reg['root']}/{ds['path']}"
     try:
-        subprocess.run(["git", "lfs", "fetch", remote, commit, "--include", f"{path}/**"],
-                       cwd=repo, check=False)
+        subprocess.run(["git", "lfs", "fetch", remote, commit, "--include", f"{path}/**"], cwd=repo, check=False)
     except FileNotFoundError:
         raise DatasetError("git is not installed")
-    subprocess.run(["git", "restore", f"--source={commit}", "--worktree", "--", path],
-                   cwd=repo, check=True)
+    subprocess.run(["git", "restore", f"--source={commit}", "--worktree", "--", path], cwd=repo, check=True)
+    git_dir = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=repo, check=True,
+                             capture_output=True, text=True).stdout.strip()
+    copied = materialize_lfs(reg, ds, root, os.path.join(repo, git_dir, "lfs", "objects"))
+    if copied:
+        print(f"  copied {copied} files from the local LFS store")
+
+
+def materialize_lfs(reg, ds, root, store):
+    """Replace missing files and LFS pointer files with their content from an LFS object store."""
+    copied = 0
+    for rel, size, digest in read_manifest(reg, ds):
+        dest = os.path.join(root, rel)
+        if os.path.isfile(dest) and os.path.getsize(dest) == size:
+            continue
+        obj = os.path.join(store, digest[:2], digest[2:4], digest)
+        if os.path.isfile(obj) and os.path.getsize(obj) == size:
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copyfile(obj, dest + ".part")
+            os.replace(dest + ".part", dest)
+            copied += 1
+    return copied
 
 
 # ── CLI ───────────────────────────────────────────────────────────
@@ -316,7 +340,7 @@ def cmd_fetch(reg, args):
         print(f"{ds['id']}:")
         try:
             if args.from_git:
-                fetch_from_git(reg, ds, REPO, args.remote)
+                fetch_from_git(reg, ds, args.root, REPO, args.remote)
             elif (ds.get("mirror") or {}).get("url"):
                 fetch_mirror(reg, ds, args.root, args.cache)
             else:

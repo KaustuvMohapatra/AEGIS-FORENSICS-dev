@@ -34,13 +34,13 @@ MODELS_CONFIG = [
     {
         "name": "Bloodstain",
         "model_path": "../models/blood_detector.keras",
-        "data_dir": "../aegis_data/bloodstain_dataset",
+        # Held-out test split written by scripts_pipeline/build_dataset.py (grouped,
+        # de-duplicated). The model outputs P(blood); folders sort as
+        # [blood, non_blood], so a score above 0.5 means class index 0.
+        "data_dir": "../aegis_data/bloodstain_dataset/test",
         "label_mode": "binary",
-        # train_bloodstain.py splits with ImageDataGenerator.flow_from_directory, which
-        # takes a fixed slice of each class's sorted files. Evaluate on that same
-        # slice; a seeded image_dataset_from_directory split picks different files,
-        # most of which the model was trained on.
-        "split": "flow_from_directory"
+        "positive_index": 0,
+        "split": None
     }
 ]
 
@@ -66,19 +66,10 @@ for config in MODELS_CONFIG:
     print(f"Loading Data from:{config['data_dir']}...")
     
  
-    if config["split"] == "flow_from_directory":
-        from tensorflow.keras.applications.efficientnet import preprocess_input
-        from tensorflow.keras.preprocessing.image import ImageDataGenerator
-        val_dataset = ImageDataGenerator(preprocessing_function=preprocess_input, validation_split=0.2).flow_from_directory(
-            config["data_dir"], target_size=IMAGE_SIZE, batch_size=BATCH_SIZE,
-            class_mode=config["label_mode"], subset="validation", shuffle=False
-        )
-        val_dataset.class_names = sorted(val_dataset.class_indices, key=val_dataset.class_indices.get)
-    else:
-        val_dataset = tf.keras.utils.image_dataset_from_directory(
-            config["data_dir"], shuffle=False,
-            image_size=IMAGE_SIZE, batch_size=BATCH_SIZE, label_mode=config["label_mode"]
-        )
+    val_dataset = tf.keras.utils.image_dataset_from_directory(
+        config["data_dir"], shuffle=False,
+        image_size=IMAGE_SIZE, batch_size=BATCH_SIZE, label_mode=config["label_mode"]
+    )
 
     class_names = val_dataset.class_names
     print(f"Detected Classes: {class_names}")
@@ -86,8 +77,7 @@ for config in MODELS_CONFIG:
     y_pred = []
 
     print(f"Running for {model_name}.")
-    batches = (val_dataset[i] for i in range(len(val_dataset))) if config["split"] else val_dataset
-    for images, labels in batches:
+    for images, labels in val_dataset:
         labels = np.asarray(labels)
         raw_preds = model.predict(images, verbose=0)
         if config["label_mode"] == "categorical":
@@ -95,7 +85,8 @@ for config in MODELS_CONFIG:
             y_pred.extend(np.argmax(raw_preds, axis=1))
         elif config["label_mode"] == "binary":
             y_true.extend(labels.astype(int).flatten())
-            y_pred.extend((raw_preds > 0.5).astype(int).flatten())
+            pos = config.get("positive_index", 1)   # which class a score above 0.5 means
+            y_pred.extend(np.where(raw_preds.flatten() > 0.5, pos, 1 - pos))
 
     unique_labels = list(range(len(class_names)))
     print(f"\n{model_name.upper()} CLASSIFICATION REPORT ")

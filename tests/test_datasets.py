@@ -1,5 +1,6 @@
 """Dataset registry, fetch/verify/package tool and the bloodstain corpus builder."""
 
+import csv
 import gzip
 import hashlib
 import io
@@ -184,17 +185,48 @@ def blood_sources(tmp_path, monkeypatch):
     return tmp_path
 
 
+def _built(out, label):
+    return sorted(p.read_bytes() for split in ("train", "val", "test") for p in (out / split / label).iterdir())
+
+
 def test_build_dataset_dedupes_and_includes_gi_bleeding(blood_sources):
     build_dataset.main()
     out = blood_sources / "out"
-    blood = sorted(p.read_bytes() for p in (out / "blood").iterdir())
-    non_blood = sorted(p.read_bytes() for p in (out / "non_blood").iterdir())
-    assert blood == sorted([b"cell-a", b"malaria-p", b"lesion", b"wound"])
-    assert non_blood == sorted([b"ham", b"dog", b"normal"])
-    # Rebuilding gives identical file names.
-    first = sorted(os.listdir(out / "blood"))
+    assert _built(out, "blood") == sorted([b"cell-a", b"malaria-p", b"lesion", b"wound"])
+    assert _built(out, "non_blood") == sorted([b"ham", b"dog", b"normal"])
+    rows = list(csv.DictReader(open(out / "manifest.csv")))
+    assert {r["source"] for r in rows} == {"blood_cells", "malaria", "gi_bleeding", "wound", "ham10000", "animals10"}
+    # Rebuilding gives identical output.
+    first = (out / "manifest.csv").read_text()
     build_dataset.main()
-    assert sorted(os.listdir(out / "blood")) == first
+    assert (out / "manifest.csv").read_text() == first
+
+
+def test_build_dataset_keeps_related_images_in_one_split(tmp_path, monkeypatch):
+    s = tmp_path / "bloodstain"
+    for slide in range(30):
+        for cell in range(4):
+            _img(s / f"blood/malaria_blood/cell_images/Parasitized/C{slide}P1ThinF_IMG_2015_{slide}_cell_{cell}.png",
+                 f"m{slide}-{cell}".encode())
+    for n in range(30):
+        _img(s / f"blood/blood_cell/dataset-master/JPEGImages/BloodImage_{n:05d}.jpg", f"b{n}".encode())
+        for k in range(3):
+            _img(s / f"blood/blood_cell/dataset2-master/images/TRAIN/X/_{n}_{k}{n}.jpeg", f"a{n}-{k}".encode())
+    for d in ("blood/gastrointestinal_bleeding/G/Lesion/l", "blood/gastrointestinal_bleeding/G/Normal/n",
+              "blood/wound/data_wound_seg/train_images/w", "non_blood/animal_img/p/h", "non_blood/skin_cancer/raw-img/c/d"):
+        for i in range(20):
+            _img(s / f"{d}{i}.jpg", f"{d}{i}".encode())
+    monkeypatch.setattr(build_dataset, "SOURCE_DIR", str(s))
+    monkeypatch.setattr(build_dataset, "OUTPUT_DIR", str(tmp_path / "out"))
+    build_dataset.main()
+    rows = list(csv.DictReader(open(tmp_path / "out" / "manifest.csv")))
+    split_of = {}
+    for r in rows:
+        assert split_of.setdefault(r["group"], r["split"]) == r["split"], r["group"]
+    assert len({r["group"] for r in rows if r["source"] == "malaria"}) == 30
+    assert len({r["group"] for r in rows if r["source"] == "blood_cells"}) == 30
+    for source in ("malaria", "blood_cells", "ham10000"):   # every source reaches the test split
+        assert any(r["source"] == source and r["split"] == "test" for r in rows)
 
 
 def test_build_dataset_fails_loudly(blood_sources):
@@ -228,3 +260,19 @@ def test_download_token_only_sent_to_its_host(monkeypatch, tmp_path):
     assert hf_unredirected == {"Authorization": "Bearer secret"}
     assert "Authorization" not in hf_headers                 # not carried across redirects
     assert not other_unredirected and "Authorization" not in other_headers
+
+
+def test_materialize_lfs_replaces_pointers_from_store(env, tmp_path):
+    reg = dt.load_registry(env["reg"])
+    ds = reg["datasets"][0]
+    store = tmp_path / "store"
+    for rel, data in env["files"].items():
+        digest = hashlib.sha256(data).hexdigest()
+        (store / digest[:2] / digest[2:4]).mkdir(parents=True, exist_ok=True)
+        (store / digest[:2] / digest[2:4] / digest).write_bytes(data)
+    root = tmp_path / "root"
+    (root / "demo/a").mkdir(parents=True)
+    (root / "demo/a/one.jpg").write_bytes(b"version https://git-lfs.github.com/spec/v1\noid sha256:x\nsize 300\n")
+    assert dt.materialize_lfs(reg, ds, str(root), str(store)) == 3
+    assert dt.problems(dt.check_dataset(reg, ds, str(root), full_hash=True)) == 0
+    assert dt.materialize_lfs(reg, ds, str(root), str(store)) == 0

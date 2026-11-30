@@ -3,8 +3,9 @@
     python scripts_pipeline/datasets.py fetch blood_cells malaria gi_bleeding wound ham10000 animals10
     python scripts_pipeline/build_dataset.py
 
-Writes aegis_data/bloodstain_dataset/{blood,non_blood}/. Compared with the
-first version of this script it:
+Writes aegis_data/bloodstain_dataset/{train,val,test}/{blood,non_blood}/ and
+manifest.csv (split, label, source dataset and group of every image). Compared
+with the first version of this script it:
 
 * removes exact duplicates (by SHA-256). The malaria download contains every
   image twice, which made ~39% of the old "blood" class duplicates that could
@@ -13,29 +14,55 @@ first version of this script it:
   missed the extra GastrointestinalBleeding/ level, so all 226 were skipped);
 * stops with an error if a source folder is missing or still holds Git LFS
   pointer files, instead of silently copying nothing;
-* walks folders in sorted order, so the output is the same on every machine.
+* walks folders in sorted order, so the output is the same on every machine;
+* splits train/val/test (70/15/15) itself, keeping related images together
+  (all cells cut from one malaria slide photo; every augmented copy of one
+  BCCD blood-smear image) and stratifying by label *and* source dataset, so the
+  test set can report accuracy per source.
 """
 
+import csv
 import hashlib
 import os
+import re
 import shutil
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from split_ballistics import SPLITS, assign_splits  # noqa: E402
 
 SOURCE_DIR = "./aegis_data/bloodstain"           # raw source datasets
 OUTPUT_DIR = "./aegis_data/bloodstain_dataset"   # training corpus (rebuilt from scratch)
 VALID_EXT = (".jpg", ".jpeg", ".png")
 LFS_PREFIX = b"version https://git-lfs"
 
-# (label, folder relative to SOURCE_DIR, folder name to keep — None keeps all images)
+SPLIT_FRACTIONS = (0.70, 0.15, 0.15)
+SEED = 123
+
+# (label, source id, folder relative to SOURCE_DIR, folder name to keep — None keeps all images)
 SOURCES = [
-    ("blood",     "blood/blood_cell",                 None),
-    ("blood",     "blood/malaria_blood",              None),
-    ("blood",     "blood/gastrointestinal_bleeding",  "Lesion"),
-    ("blood",     "blood/wound/data_wound_seg",       "train_images"),
-    ("non_blood", "non_blood/animal_img",             None),   # HAM10000 skin lesions (folder name is misleading)
-    ("non_blood", "non_blood/skin_cancer/raw-img",    None),   # Animals-10 (folder name is misleading)
-    ("non_blood", "blood/gastrointestinal_bleeding",  "Normal"),
+    ("blood",     "blood_cells", "blood/blood_cell",                 None),
+    ("blood",     "malaria",     "blood/malaria_blood",              None),
+    ("blood",     "gi_bleeding", "blood/gastrointestinal_bleeding",  "Lesion"),
+    ("blood",     "wound",       "blood/wound/data_wound_seg",       "train_images"),
+    ("non_blood", "ham10000",    "non_blood/animal_img",             None),   # folder name is misleading
+    ("non_blood", "animals10",   "non_blood/skin_cancer/raw-img",    None),   # folder name is misleading
+    ("non_blood", "gi_bleeding", "blood/gastrointestinal_bleeding",  "Normal"),
 ]
+
+_BCCD_RE = re.compile(r"^(?:BloodImage_0*(\d+)|_(\d+)_\d+)\.", re.IGNORECASE)
+
+
+def group_key(source, path, digest):
+    """Images that must land in the same split share a key."""
+    name = os.path.basename(path)
+    if source == "malaria" and "_cell_" in name:
+        return "malaria:" + name.split("_cell_")[0]          # one slide photo -> many cell crops
+    if source == "blood_cells":
+        m = _BCCD_RE.match(name)
+        if m:                                                 # BCCD image N and its augmented copies _N_*
+            return f"bccd:{int(m.group(1) or m.group(2))}"
+    return f"{source}:{digest}"
 
 
 def sha256_file(path):
@@ -58,20 +85,16 @@ def iter_images(folder, keep_dir=None):
 
 
 def main():
-    missing = [rel for _, rel, _ in SOURCES if not os.path.isdir(os.path.join(SOURCE_DIR, rel))]
+    missing = sorted({rel for _, _, rel, _ in SOURCES if not os.path.isdir(os.path.join(SOURCE_DIR, rel))})
     if missing:
         sys.exit("Missing source folders:\n  " + "\n  ".join(missing)
                  + "\nFetch them with: python scripts_pipeline/datasets.py fetch")
 
-    if os.path.exists(OUTPUT_DIR):
-        shutil.rmtree(OUTPUT_DIR)
-    for label in ("blood", "non_blood"):
-        os.makedirs(os.path.join(OUTPUT_DIR, label))
-
+    # 1. Collect, de-duplicate and group.
     seen = {}           # sha256 -> label of the first copy
-    counts = {"blood": 0, "non_blood": 0}
+    items = []
     dupes = conflicts = 0
-    for label, rel, keep_dir in SOURCES:
+    for label, source, rel, keep_dir in SOURCES:
         added = 0
         for src in iter_images(os.path.join(SOURCE_DIR, rel), keep_dir):
             with open(src, "rb") as f:
@@ -83,19 +106,46 @@ def main():
                 conflicts += seen[digest] != label
                 continue
             seen[digest] = label
-            ext = os.path.splitext(src)[1].lower()
-            # Name by content hash: stable across runs and no collisions between sources.
-            shutil.copy2(src, os.path.join(OUTPUT_DIR, label, f"{digest[:20]}{ext}"))
-            counts[label] += 1
+            items.append({"label": label, "source": source, "path": src, "sha256": digest,
+                          "group": group_key(source, src, digest),
+                          "file": digest[:20] + os.path.splitext(src)[1].lower()})
             added += 1
-        print(f"{label:<9} {added:>6}  {rel}" + (f" ({keep_dir} only)" if keep_dir else ""))
+        print(f"{label:<9} {added:>6}  {source:<12} {rel}" + (f" ({keep_dir} only)" if keep_dir else ""))
         if added == 0:
             sys.exit(f"No images found in {rel}" + (f" under a '{keep_dir}' folder" if keep_dir else ""))
 
+    # 2. Split whole groups, stratified by label and source.
+    groups = {}
+    for it in items:
+        groups.setdefault(it["group"], []).append(it)
+    strata = {gid: [{"label": f"{it['label']}|{it['source']}"} for it in members] for gid, members in groups.items()}
+    assignment = assign_splits(strata, SPLIT_FRACTIONS, SEED)
+
+    # 3. Write.
+    if os.path.exists(OUTPUT_DIR):
+        shutil.rmtree(OUTPUT_DIR)
+    for split in SPLITS:
+        for label in ("blood", "non_blood"):
+            os.makedirs(os.path.join(OUTPUT_DIR, split, label))
+    counts = {}
+    rows = []
+    for it in items:
+        split = assignment[it["group"]]
+        shutil.copy2(it["path"], os.path.join(OUTPUT_DIR, split, it["label"], it["file"]))
+        counts[(split, it["label"])] = counts.get((split, it["label"]), 0) + 1
+        rows.append({"split": split, "label": it["label"], "source": it["source"], "group": it["group"],
+                     "file": it["file"], "sha256": it["sha256"],
+                     "source_path": os.path.relpath(it["path"], SOURCE_DIR).replace(os.sep, "/")})
+    with open(os.path.join(OUTPUT_DIR, "manifest.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(sorted(rows, key=lambda r: (r["split"], r["label"], r["file"])))
+
     print("\nDATASET BUILD COMPLETE")
-    print(f"Blood images:     {counts['blood']}")
-    print(f"Non-blood images: {counts['non_blood']}")
-    print(f"Skipped {dupes} exact duplicates" + (f" ({conflicts} appeared under both labels; first label kept)" if conflicts else ""))
+    for split in SPLITS:
+        print(f"{split:<5}  blood {counts.get((split, 'blood'), 0):>6}   non_blood {counts.get((split, 'non_blood'), 0):>6}")
+    print(f"{len(groups)} groups; skipped {dupes} exact duplicates"
+          + (f" ({conflicts} appeared under both labels; first label kept)" if conflicts else ""))
 
 
 if __name__ == "__main__":
