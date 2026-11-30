@@ -157,3 +157,10 @@ def test_repo_placeholder_jpeg_rejected(client):
         stub = f.read()
     r = post_analyze(client, files={"file": ("crashed_sedan.jpg", stub, "image/jpeg")})
     assert r.status_code == 415
+
+
+def test_health_reports_loaded_models(client, app_module):
+    assert client.get("/health").json() == {"status": "ok", "models": {k: True for k in app_module.MODELS}}
+    app_module.MODELS["ballistics"]["model"] = None
+    body = client.get("/health").json()
+    assert body["status"] == "degraded" and body["models"]["ballistics"] is False

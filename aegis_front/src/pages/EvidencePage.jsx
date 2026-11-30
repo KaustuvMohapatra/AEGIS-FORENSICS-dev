@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { Database, ShieldAlert, CheckCircle2, Clock, X, RefreshCw, Fingerprint, ScanFace } from 'lucide-react'
 import EvidenceTable        from '../components/EvidenceTable'
 import BlockchainVisualizer from '../components/BlockchainVisualizer'
 import { useEvidenceStore } from '../hooks/useEvidenceStore'
+import { STATUS_LABEL } from '../utils/format'
 import { resolveImageUrl } from '../utils/api'
 
 // ─────────────────────────────────────────────
@@ -22,7 +23,7 @@ function StatCell({ label, value, color = '#00ffb4', delay = 0 }) {
       <p className="font-mono-cus leading-none mb-2" style={{ fontSize: 28, fontWeight: 700, color }}>
         {value}
       </p>
-      <p className="font-mono-cus text-[9px] tracking-[2px]" style={{ color: 'rgba(255,255,255,0.25)' }}>
+      <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(255,255,255,0.6)' }}>
         {label}
       </p>
     </motion.div>
@@ -36,17 +37,49 @@ function BlockchainModal({ record, onClose }) {
   const timestamp     = record?.time ? new Date(record.time).toLocaleString('en-US') : 'UNKNOWN TIME'
   const predictionText = record?.prediction ? `${record.prediction} (${record.confidence || 0}%)` : 'PENDING ANALYSIS'
   const imageUrl      = resolveImageUrl(record)   // ✅ robust URL resolution
+  const dialogRef = useRef(null)
+  const closeRef  = useRef(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  // Dialog behaviour: focus moves in on open, Tab stays inside, Escape closes,
+  // focus returns to whatever opened it, and the page behind doesn't scroll.
+  useEffect(() => {
+    const opener = document.activeElement
+    closeRef.current?.focus()
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); onCloseRef.current(); return }
+      if (e.key !== 'Tab' || !dialogRef.current) return
+      const focusables = dialogRef.current.querySelectorAll('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')
+      if (!focusables.length) return
+      const first = focusables[0], last = focusables[focusables.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+      opener?.focus?.()
+    }
+  }, [])
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-6"
+      className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-3 sm:p-6 overflow-y-auto"
       style={{ background: 'rgba(4,8,15,0.90)', backdropFilter: 'blur(16px)' }}
       onClick={onClose}
     >
       <motion.div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="evidence-dialog-title"
         initial={{ scale: 0.94, y: 16 }}
         animate={{ scale: 1, y: 0 }}
         exit={{ scale: 0.94, opacity: 0 }}
@@ -57,14 +90,14 @@ function BlockchainModal({ record, onClose }) {
       >
         {/* LEFT COLUMN — Image Viewer */}
         <div
-          className="w-full md:w-2/5 p-6 relative flex flex-col"
+          className="w-full md:w-2/5 p-4 sm:p-6 relative flex flex-col"
           style={{ background: 'rgba(0,0,0,0.4)', borderRight: '1px solid rgba(255,255,255,0.05)' }}
         >
           <div className="flex items-center justify-between mb-4">
-            <p className="font-mono-cus text-[10px] tracking-[3px]" style={{ color: 'rgba(0,255,180,0.6)' }}>
+            <p className="font-mono-cus text-[10px] tracking-[3px]" style={{ color: 'rgba(0,255,180,0.72)' }}>
               VISUAL EVIDENCE
             </p>
-            <ScanFace size={14} style={{ color: 'rgba(0,255,180,0.4)' }} />
+            <ScanFace size={14} style={{ color: 'rgba(0,255,180,0.68)' }} />
           </div>
 
           <div
@@ -80,7 +113,7 @@ function BlockchainModal({ record, onClose }) {
             {imageUrl ? (
               <img
                 src={imageUrl}
-                alt="Forensic Evidence"
+                alt={`Evidence image ${record.filename || record.id}`}
                 className="max-w-full max-h-full object-contain mix-blend-screen opacity-90"
                 // ✅ Fallback if image fails to load (broken URL, CORS, etc.)
                 onError={e => {
@@ -96,7 +129,7 @@ function BlockchainModal({ record, onClose }) {
               style={{ display: imageUrl ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center' }}
             >
               <ShieldAlert size={32} className="mx-auto mb-2 opacity-20" />
-              <p className="font-mono-cus text-[10px] tracking-widest text-white/30">
+              <p className="font-mono-cus text-[10px] tracking-widest text-white/60">
                 IMAGE DATA CORRUPTED OR UNAVAILABLE
               </p>
             </div>
@@ -110,10 +143,10 @@ function BlockchainModal({ record, onClose }) {
 
           <div className="mt-4 flex justify-between items-center px-2">
             <div className="flex items-center gap-2">
-              <Fingerprint size={12} style={{ color: 'rgba(255,255,255,0.3)' }} />
-              <p className="font-mono-cus text-[9px] tracking-widest text-white/30">AEGIS WATERMARK VERIFIED</p>
+              <Fingerprint size={12} style={{ color: 'rgba(255,255,255,0.61)' }} />
+              <p className="font-mono-cus text-[10px] tracking-widest text-white/60">AEGIS WATERMARK VERIFIED</p>
             </div>
-            <p className="font-mono-cus text-[9px] tracking-widest text-[#00ffb4]/50">SECURE ENCLAVE</p>
+            <p className="font-mono-cus text-[10px] tracking-widest text-[#00ffb4]/75">SECURE ENCLAVE</p>
           </div>
         </div>
 
@@ -125,37 +158,40 @@ function BlockchainModal({ record, onClose }) {
             style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
           >
             <div>
-              <p className="font-mono-cus text-[10px] tracking-[2px] mb-0.5" style={{ color: 'rgba(0,255,180,0.45)' }}>
+              <p className="font-mono-cus text-[10px] tracking-[2px] mb-0.5" style={{ color: 'rgba(0,255,180,0.69)' }}>
                 BLOCKCHAIN RECORD
               </p>
-              <p className="font-display font-bold text-lg" style={{ color: 'rgba(255,255,255,0.85)' }}>
+              <h2 id="evidence-dialog-title" className="font-display font-bold text-lg" style={{ color: 'rgba(255,255,255,0.85)' }}>
                 {record.id || 'EVD-UNKNOWN'} · {record.officer || 'SYSTEM'}
-              </p>
+              </h2>
             </div>
             <button
+              ref={closeRef}
               onClick={onClose}
-              className="w-8 h-8 rounded-lg flex items-center justify-center transition-all hover:bg-white/10"
+              aria-label="Close evidence details"
+              className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center transition-all hover:bg-white/10"
               style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
             >
-              <X size={14} style={{ color: 'rgba(255,255,255,0.4)' }} />
+              <X size={14} style={{ color: 'rgba(255,255,255,0.63)' }} />
             </button>
           </div>
 
           {/* Meta grid */}
           <div
-            className="grid px-6 py-5 gap-4"
-            style={{ gridTemplateColumns: 'repeat(2,1fr)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}
+            className="grid grid-cols-1 sm:grid-cols-2 px-4 sm:px-6 py-5 gap-4"
+            style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}
           >
             {[
               ['TIMESTAMP',    timestamp],
               ['AI MODULE',    record.module  ? record.module.toUpperCase()  : 'UNKNOWN'],
-              ['STATUS',       record.status  ? record.status.toUpperCase()  : 'PENDING'],
-              ['BLOCK TX',     record.blockTx  || 'PENDING NETWORK CONFIRMATION'],
-              ['IPFS CID',     record.ipfsCid  || 'UPLOADING TO IPFS...'],
+              ['STATUS',       STATUS_LABEL[record.status] || 'UNCHECKED'],
+              ['CASE · BADGE', `${record.case_num || '—'} · ${record.badge || '—'}`],
+              ['GPS',          record.gps?.label || 'N/A'],
               ['AI PREDICTION', predictionText],
+              ['LEDGER SEAL',  record.rowHash ? `${record.rowHash.slice(0, 24)}…` : 'NOT SEALED'],
             ].map(([k, v]) => (
               <div key={k}>
-                <p className="font-mono-cus text-[9px] tracking-[2px] mb-1" style={{ color: 'rgba(0,255,180,0.3)' }}>{k}</p>
+                <p className="font-mono-cus text-[10px] tracking-[2px] mb-1" style={{ color: 'rgba(0,255,180,0.66)' }}>{k}</p>
                 <p className="font-mono-cus text-[12px]" style={{ color: 'rgba(255,255,255,0.7)' }}>{v}</p>
               </div>
             ))}
@@ -171,7 +207,7 @@ function BlockchainModal({ record, onClose }) {
 
           {/* Hash */}
           <div className="px-6 pb-6 mt-auto">
-            <p className="font-mono-cus text-[9px] tracking-[2px] mb-2" style={{ color: 'rgba(0,255,180,0.3)' }}>
+            <p className="font-mono-cus text-[10px] tracking-[2px] mb-2" style={{ color: 'rgba(0,255,180,0.66)' }}>
               IMMUTABLE SHA-256 FINGERPRINT
             </p>
             <p
@@ -182,7 +218,7 @@ function BlockchainModal({ record, onClose }) {
                 borderTop:    '1px solid rgba(0,255,180,0.08)',
                 borderRight:  '1px solid rgba(0,255,180,0.08)',
                 borderBottom: '1px solid rgba(0,255,180,0.08)',
-                color: 'rgba(0,255,180,0.6)',
+                color: 'rgba(0,255,180,0.72)',
               }}
             >
               {record.hash || 'Hash calculation pending...'}
@@ -223,13 +259,13 @@ export default function EvidencePage() {
       {/* Header */}
       <div className="flex justify-between items-end">
         <div>
-          <p className="font-mono-cus text-[10px] tracking-[3px] mb-2" style={{ color: 'rgba(0,255,180,0.4)' }}>
+          <p className="font-mono-cus text-[10px] tracking-[3px] mb-2" style={{ color: 'rgba(0,255,180,0.68)' }}>
             PHASE 02 · BLOCKCHAIN LOG
           </p>
-          <h2 className="font-display font-extrabold text-3xl mb-3" style={{ letterSpacing: '-1px' }}>
+          <h1 className="font-display font-extrabold text-3xl mb-3" style={{ letterSpacing: '-1px' }}>
             Evidence <span style={{ color: '#a855f7' }}>Ledger</span>
-          </h2>
-          <p className="font-display text-sm" style={{ color: 'rgba(255,255,255,0.35)' }}>
+          </h1>
+          <p className="font-display text-sm" style={{ color: 'rgba(255,255,255,0.62)' }}>
             Every record immutably sealed. Hash mismatch = instant tamper flag.
           </p>
         </div>
@@ -237,7 +273,7 @@ export default function EvidencePage() {
         <button
           onClick={() => fetchLedger && fetchLedger()}
           className="flex items-center gap-2 px-4 py-2 rounded-lg font-mono-cus text-[10px] tracking-widest transition-all hover:bg-white/10 active:scale-95"
-          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)' }}
+          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.67)' }}
         >
           <RefreshCw size={12} className={isLoading ? 'animate-spin' : ''} />
           SYNC LEDGER
@@ -245,11 +281,11 @@ export default function EvidencePage() {
       </div>
 
       {/* Stats */}
-      <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
+      <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-4">
         <StatCell label="TOTAL RECORDS"    value={safeLog.length} color="#00ffb4" delay={0}    />
         <StatCell label="VERIFIED"         value={verified}       color="#00ffb4" delay={0.06} />
         <StatCell label="COMPROMISED"      value={compromised}    color="#ff4d4d" delay={0.12} />
-        <StatCell label="PENDING ANALYSIS" value={pending}        color="#a855f7" delay={0.18} />
+        <StatCell label="UNCHECKED"        value={pending}        color="#a855f7" delay={0.18} />
       </div>
 
       {/* Tamper alert */}
@@ -267,7 +303,7 @@ export default function EvidencePage() {
               <p className="font-mono-cus text-[10px] tracking-[2px] mb-1" style={{ color: '#ff4d4d' }}>
                 WARNING: TAMPER DETECTED — {compromised} RECORD{compromised > 1 ? 'S' : ''} COMPROMISED
               </p>
-              <p className="font-display text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>
+              <p className="font-display text-xs" style={{ color: 'rgba(255,255,255,0.64)' }}>
                 Hash mismatch flagged. Investigate compromised records immediately. Original blockchain record preserved.
               </p>
             </div>
@@ -293,12 +329,12 @@ export default function EvidencePage() {
         style={{ background: 'rgba(8,13,24,0.7)', border: '1px solid rgba(255,255,255,0.05)' }}
       >
         <div className="flex items-center gap-2 mb-4">
-          <Database size={12} style={{ color: 'rgba(0,255,180,0.5)' }} />
-          <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.4)' }}>
+          <Database size={12} style={{ color: 'rgba(0,255,180,0.7)' }} />
+          <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.68)' }}>
             HOW IMMUTABILITY WORKS
           </p>
         </div>
-        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
+        <div className="grid gap-4 grid-cols-1 md:grid-cols-3">
           {[
             {
               Icon: CheckCircle2,
@@ -328,7 +364,7 @@ export default function EvidencePage() {
               </div>
               <div>
                 <p className="font-display font-bold text-xs mb-1" style={{ color: 'rgba(255,255,255,0.7)' }}>{title}</p>
-                <p className="font-display text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.35)' }}>{body}</p>
+                <p className="font-display text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.62)' }}>{body}</p>
               </div>
             </div>
           ))}

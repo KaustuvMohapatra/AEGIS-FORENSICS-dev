@@ -12,12 +12,13 @@ import LetterGlitchHash   from '../components/LetterGlitchHash'
 import BlockchainVisualizer from '../components/BlockchainVisualizer'
 import { useEvidenceStore } from '../hooks/useEvidenceStore'
 import { resolveImageUrl } from '../utils/api'
+import { STATUS_LABEL } from '../utils/format'
 
 // ── Confidence bar ────────────────────────────────────────
 function ConfBar({ label, pct, color, delay = 0 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="font-mono-cus text-[10px] tracking-wide shrink-0 truncate" style={{ width: 160, color: 'rgba(255,255,255,0.4)' }}>
+      <span className="font-mono-cus text-[10px] tracking-wide shrink-0 truncate w-24 sm:w-40" style={{ color: 'rgba(255,255,255,0.63)' }}>
         {label}
       </span>
       <div className="flex-1 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.05)' }}>
@@ -137,7 +138,7 @@ function DynamicSceneReconstruction({ moduleName }) {
               style={{ background: 'rgba(4,8,15,0.94)', border: `1px solid ${f.color}30` }}
             >
               <p className="font-display font-bold text-xs mb-0.5" style={{ color: f.color }}>{f.label}</p>
-              <p className="font-mono-cus text-[9px]" style={{ color: 'rgba(255,255,255,0.45)' }}>{f.detail}</p>
+              <p className="font-mono-cus text-[10px]" style={{ color: 'rgba(255,255,255,0.64)' }}>{f.detail}</p>
             </motion.div>
           )
         })()}
@@ -168,20 +169,20 @@ function EvidenceCard({ record, index, isSelected, onToggle }) {
         <span className="font-mono-cus text-[11px]" style={{ color: '#00ffb4', minWidth: 90 }}>
           {record.id || `EVD-${index + 1}`}
         </span>
-        <span className="flex-1 font-display text-xs truncate" style={{ color: 'rgba(255,255,255,0.55)' }}>
+        <span className="flex-1 font-display text-xs truncate" style={{ color: 'rgba(255,255,255,0.66)' }}>
           {record.module || 'Unknown Module'}
         </span>
-        <span className="font-mono-cus text-[10px]" style={{ color: 'rgba(255,255,255,0.3)' }}>
+        <span className="font-mono-cus text-[10px]" style={{ color: 'rgba(255,255,255,0.61)' }}>
           {record.time ? new Date(record.time).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
         </span>
         <span
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono-cus text-[9px] tracking-wider"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono-cus text-[10px] tracking-wider"
           style={{ background: `${stColor}14`, border: `1px solid ${stColor}30`, color: stColor }}
         >
           <span className="w-1 h-1 rounded-full" style={{ background: stColor }} />
-          {st.toUpperCase()}
+          {STATUS_LABEL[st] || 'UNCHECKED'}
         </span>
-        <span style={{ color: 'rgba(255,255,255,0.2)' }}>
+        <span style={{ color: 'rgba(255,255,255,0.59)' }}>
           {isSelected ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
         </span>
       </div>
@@ -196,48 +197,48 @@ function EvidenceCard({ record, index, isSelected, onToggle }) {
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
             style={{ overflow: 'hidden' }}
           >
-            <div className="px-4 pb-4 flex gap-5 pt-1" style={{ borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+            <div className="px-4 pb-4 flex flex-col sm:flex-row gap-4 sm:gap-5 pt-1" style={{ borderTop: '1px solid rgba(255,255,255,0.04)' }}>
               {/* Image */}
               <div
-                className="shrink-0 rounded-lg overflow-hidden flex items-center justify-center relative"
-                style={{ width: 140, height: 100, background: '#04080f', border: '1px solid rgba(0,255,180,0.12)' }}
+                className="shrink-0 rounded-lg overflow-hidden flex items-center justify-center relative w-full h-40 sm:w-[140px] sm:h-[100px]"
+                style={{ background: '#04080f', border: '1px solid rgba(0,255,180,0.12)' }}
               >
                 <div className="absolute top-1.5 left-1.5  w-3 h-3 border-t border-l border-[#00ffb4] opacity-40" />
                 <div className="absolute top-1.5 right-1.5 w-3 h-3 border-t border-r border-[#00ffb4] opacity-40" />
                 <div className="absolute bottom-1.5 left-1.5  w-3 h-3 border-b border-l border-[#00ffb4] opacity-40" />
                 <div className="absolute bottom-1.5 right-1.5 w-3 h-3 border-b border-r border-[#00ffb4] opacity-40" />
                 {imgUrl ? (
-                  <img src={imgUrl} alt="evidence" className="max-w-full max-h-full object-contain opacity-90 mix-blend-screen"
+                  <img src={imgUrl} alt={`Evidence image ${record.filename || record.id}`} className="max-w-full max-h-full object-contain opacity-90 mix-blend-screen"
                     onError={e => { e.currentTarget.style.display = 'none'; e.currentTarget.nextSibling.style.display = 'flex' }}
                   />
                 ) : null}
                 <div style={{ display: imgUrl ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <ImageIcon size={20} style={{ color: 'rgba(255,255,255,0.15)' }} />
-                  <p className="font-mono-cus text-[8px] mt-1" style={{ color: 'rgba(255,255,255,0.2)' }}>NO IMAGE</p>
+                  <ImageIcon size={20} style={{ color: 'rgba(255,255,255,0.58)' }} />
+                  <p className="font-mono-cus text-[10px] mt-1" style={{ color: 'rgba(255,255,255,0.59)' }}>NO IMAGE</p>
                 </div>
                 {/* Scanlines */}
                 <div className="absolute inset-0 pointer-events-none" style={{ background: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,255,180,0.025) 2px, rgba(0,255,180,0.025) 4px)' }} />
               </div>
 
               {/* Meta */}
-              <div className="flex-1 grid gap-2" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
+              <div className="flex-1 grid gap-2 grid-cols-2 sm:grid-cols-3 min-w-0">
                 {[
                   ['PREDICTION',  record.prediction  || '—'],
                   ['CONFIDENCE',  record.confidence != null ? `${record.confidence}%` : '—'],
                   ['OFFICER',     record.officer     || '—'],
                   ['BADGE',       record.badge       || '—'],
                   ['GPS',         record.gps?.label  || 'N/A'],
-                  ['BLOCK TX',    record.blockTx     || 'PENDING'],
+                  ['LEDGER SEAL', record.rowHash ? `${record.rowHash.slice(0, 12)}…` : 'NOT SEALED'],
                 ].map(([k, v]) => (
                   <div key={k}>
-                    <p className="font-mono-cus text-[8px] tracking-[1.5px] mb-0.5" style={{ color: 'rgba(0,255,180,0.3)' }}>{k}</p>
-                    <p className="font-mono-cus text-[10px]" style={{ color: 'rgba(255,255,255,0.55)' }}>{v}</p>
+                    <p className="font-mono-cus text-[10px] tracking-[1.5px] mb-0.5" style={{ color: 'rgba(0,255,180,0.66)' }}>{k}</p>
+                    <p className="font-mono-cus text-[10px]" style={{ color: 'rgba(255,255,255,0.66)' }}>{v}</p>
                   </div>
                 ))}
                 {/* Hash */}
                 <div className="col-span-3">
-                  <p className="font-mono-cus text-[8px] tracking-[1.5px] mb-0.5" style={{ color: 'rgba(0,255,180,0.3)' }}>SHA-256</p>
-                  <p className="font-mono-cus text-[9px] break-all" style={{ color: 'rgba(0,255,180,0.5)' }}>
+                  <p className="font-mono-cus text-[10px] tracking-[1.5px] mb-0.5" style={{ color: 'rgba(0,255,180,0.66)' }}>SHA-256</p>
+                  <p className="font-mono-cus text-[10px] break-all" style={{ color: 'rgba(0,255,180,0.7)' }}>
                     {record.hash || 'Hash pending...'}
                   </p>
                 </div>
@@ -264,9 +265,9 @@ function TimelineItem({ item, index, isLast }) {
         {!isLast && <div className="flex-1 w-px mt-1" style={{ background: 'rgba(255,255,255,0.06)' }} />}
       </div>
       <div className="pb-5 flex-1">
-        <p className="font-mono-cus text-[9px] tracking-[2px] mb-1" style={{ color: `${item.color || '#00ffb4'}80` }}>{item.time}</p>
+        <p className="font-mono-cus text-[10px] tracking-[2px] mb-1" style={{ color: `${item.color || '#00ffb4'}80` }}>{item.time}</p>
         <p className="font-display font-bold text-sm mb-0.5" style={{ color: 'rgba(255,255,255,0.85)' }}>{item.event}</p>
-        <p className="font-display text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.35)' }}>{item.detail}</p>
+        <p className="font-display text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.62)' }}>{item.detail}</p>
       </div>
     </motion.div>
   )
@@ -287,8 +288,8 @@ function CardHeader({ icon: Icon, iconColor = '#00ffb4', label, sub }) {
         <Icon size={13} style={{ color: iconColor }} strokeWidth={1.5} />
       </div>
       <div>
-        <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: `${iconColor}70` }}>{label}</p>
-        {sub && <p className="font-display text-[11px]" style={{ color: 'rgba(255,255,255,0.3)' }}>{sub}</p>}
+        <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: iconColor }}>{label}</p>
+        {sub && <p className="font-display text-[11px]" style={{ color: 'rgba(255,255,255,0.61)' }}>{sub}</p>}
       </div>
     </div>
   )
@@ -313,7 +314,7 @@ function SealScreen({ caseId, hash, onDone }) {
       <h2 className="font-mono-cus text-2xl tracking-[4px]" style={{ color: '#00ffb4' }}>SEALING CASE {caseId}</h2>
       <div className="w-full max-w-2xl rounded-xl p-8 text-center" style={{ background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(0,255,180,0.25)' }}>
         <LetterGlitchHash hash={hash || 'COMPUTING_AGGREGATE_HASH...'} />
-        <p className="font-mono-cus tracking-widest text-sm mt-8" style={{ color: 'rgba(255,255,255,0.6)' }}>
+        <p className="font-mono-cus tracking-widest text-sm mt-8" style={{ color: 'rgba(255,255,255,0.67)' }}>
           ENCRYPTING CHAIN OF CUSTODY · T-MINUS {t}s
         </p>
         <div className="mt-4 h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
@@ -447,8 +448,8 @@ export default function AnalysisPage() {
   if (!isLoading && safeLog.length === 0) {
     return (
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
-        <FileSearch size={40} style={{ color: 'rgba(255,255,255,0.1)' }} />
-        <p className="font-mono-cus tracking-[4px] text-sm" style={{ color: 'rgba(255,255,255,0.25)' }}>NO EVIDENCE IN LEDGER</p>
+        <FileSearch size={40} style={{ color: 'rgba(255,255,255,0.57)' }} />
+        <p className="font-mono-cus tracking-[4px] text-sm" style={{ color: 'rgba(255,255,255,0.6)' }}>NO EVIDENCE IN LEDGER</p>
         <button onClick={() => fetchLedger && fetchLedger()} className="flex items-center gap-2 px-4 py-2 rounded-lg font-mono-cus text-[10px] tracking-widest"
           style={{ background: 'rgba(0,255,180,0.06)', border: '1px solid rgba(0,255,180,0.2)', color: '#00ffb4' }}>
           <RefreshCw size={11} /> SYNC LEDGER
@@ -463,20 +464,20 @@ export default function AnalysisPage() {
       {/* ── Header ── */}
       <div className="flex justify-between items-end flex-wrap gap-4">
         <div>
-          <p className="font-mono-cus text-[10px] tracking-[3px] mb-2" style={{ color: 'rgba(0,255,180,0.4)' }}>
+          <p className="font-mono-cus text-[10px] tracking-[3px] mb-2" style={{ color: 'rgba(0,255,180,0.68)' }}>
             PHASE 03 · FORENSIC INTELLIGENCE
           </p>
-          <h2 className="font-display font-extrabold text-3xl mb-2" style={{ letterSpacing: '-1px' }}>
+          <h1 className="font-display font-extrabold text-3xl mb-2" style={{ letterSpacing: '-1px' }}>
             Scene <span style={{ color: '#ff4d4d' }}>Reconstruction</span>
-          </h2>
-          <p className="font-display text-sm" style={{ color: 'rgba(255,255,255,0.35)' }}>
+          </h1>
+          <p className="font-display text-sm" style={{ color: 'rgba(255,255,255,0.62)' }}>
             Case-level multi-record synthesis · verify before you seal
           </p>
         </div>
         <button
           onClick={() => { if (fetchLedger) fetchLedger() }}
           className="flex items-center gap-2 px-4 py-2 rounded-lg font-mono-cus text-[10px] tracking-widest transition-all hover:bg-white/10 active:scale-95"
-          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.55)' }}
+          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.66)' }}
         >
           <RefreshCw size={11} className={isLoading ? 'animate-spin' : ''} /> SYNC
         </button>
@@ -484,9 +485,9 @@ export default function AnalysisPage() {
 
       {/* ── Case selector ── */}
       <div className="flex flex-wrap gap-2 items-center">
-        <p className="font-mono-cus text-[9px] tracking-[2px] mr-1" style={{ color: 'rgba(255,255,255,0.2)' }}>SELECT CASE</p>
+        <p className="font-mono-cus text-[10px] tracking-[2px] mr-1" style={{ color: 'rgba(255,255,255,0.59)' }}>SELECT CASE</p>
         {allCaseIds.length === 0 && (
-          <span className="font-mono-cus text-[10px]" style={{ color: 'rgba(255,255,255,0.2)' }}>No cases found in ledger</span>
+          <span className="font-mono-cus text-[10px]" style={{ color: 'rgba(255,255,255,0.59)' }}>No cases found in ledger</span>
         )}
         {allCaseIds.map(id => (
           <button key={id} onClick={() => handleCaseSwitch(id)}
@@ -494,7 +495,7 @@ export default function AnalysisPage() {
             style={{
               background: activeCaseId === id ? 'rgba(0,255,180,0.1)'  : 'rgba(255,255,255,0.03)',
               border:     activeCaseId === id ? '1px solid rgba(0,255,180,0.3)' : '1px solid rgba(255,255,255,0.06)',
-              color:      activeCaseId === id ? '#00ffb4' : 'rgba(255,255,255,0.35)',
+              color:      activeCaseId === id ? '#00ffb4' : 'rgba(255,255,255,0.62)',
             }}
           >
             {id}
@@ -505,18 +506,18 @@ export default function AnalysisPage() {
       {/* ── Active case banner ── */}
       {activeCaseId && (
         <div className="flex items-center gap-3 flex-wrap p-3 rounded-xl" style={{ background: 'rgba(8,13,24,0.6)', border: '1px solid rgba(255,255,255,0.05)' }}>
-          <FileSearch size={12} style={{ color: 'rgba(0,255,180,0.5)' }} />
-          <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.4)' }}>ACTIVE CASE</p>
+          <FileSearch size={12} style={{ color: 'rgba(0,255,180,0.7)' }} />
+          <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.68)' }}>ACTIVE CASE</p>
           <span className="font-mono-cus text-[11px] px-2 py-0.5 rounded" style={{ background: 'rgba(0,255,180,0.08)', border: '1px solid rgba(0,255,180,0.2)', color: '#00ffb4' }}>
             {activeCaseId}
           </span>
-          <span className="font-display text-xs" style={{ color: 'rgba(255,255,255,0.3)' }}>
+          <span className="font-display text-xs" style={{ color: 'rgba(255,255,255,0.61)' }}>
             {caseEvidence.length} evidence record{caseEvidence.length !== 1 ? 's' : ''} · dominant module: {dominantModule}
           </span>
           {/* Stats pills */}
           <div className="flex gap-2 ml-auto">
-            {[['VERIFIED', verified, '#00ffb4'], ['COMPROMISED', compromised, '#ff4d4d'], ['PENDING', pending, '#a855f7']].map(([l, v, c]) => (
-              <span key={l} className="font-mono-cus text-[9px] px-2 py-0.5 rounded" style={{ background: `${c}10`, border: `1px solid ${c}25`, color: c }}>
+            {[['VERIFIED', verified, '#00ffb4'], ['COMPROMISED', compromised, '#ff4d4d'], ['UNCHECKED', pending, '#a855f7']].map(([l, v, c]) => (
+              <span key={l} className="font-mono-cus text-[10px] px-2 py-0.5 rounded" style={{ background: `${c}10`, border: `1px solid ${c}25`, color: c }}>
                 {v} {l}
               </span>
             ))}
@@ -536,7 +537,7 @@ export default function AnalysisPage() {
               <p className="font-mono-cus text-[10px] tracking-[2px] mb-1" style={{ color: '#ff4d4d' }}>
                 WARNING: TAMPER DETECTED — {compromised} RECORD{compromised > 1 ? 'S' : ''} COMPROMISED
               </p>
-              <p className="font-display text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>
+              <p className="font-display text-xs" style={{ color: 'rgba(255,255,255,0.64)' }}>
                 Hash mismatch flagged on this case. Investigate before sealing.
               </p>
             </div>
@@ -546,12 +547,12 @@ export default function AnalysisPage() {
 
       {/* ── All evidence for this case ── */}
       <div>
-        <p className="font-mono-cus text-[9px] tracking-[2px] mb-3" style={{ color: 'rgba(255,255,255,0.2)' }}>
+        <p className="font-mono-cus text-[10px] tracking-[2px] mb-3" style={{ color: 'rgba(255,255,255,0.59)' }}>
           EVIDENCE RECORDS ({caseEvidence.length})
         </p>
         {caseEvidence.length === 0 ? (
           <div className="py-12 text-center rounded-xl" style={{ border: '1px solid rgba(255,255,255,0.05)', background: 'rgba(8,13,24,0.4)' }}>
-            <p className="font-mono-cus text-[11px]" style={{ color: 'rgba(255,255,255,0.2)' }}>NO RECORDS FOR THIS CASE</p>
+            <p className="font-mono-cus text-[11px]" style={{ color: 'rgba(255,255,255,0.59)' }}>NO RECORDS FOR THIS CASE</p>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -601,7 +602,7 @@ export default function AnalysisPage() {
             className="flex flex-col gap-6"
           >
             {/* Row: Scene SVG + AI confidence */}
-            <div className="grid gap-5" style={{ gridTemplateColumns: '1fr 1fr' }}>
+            <div className="grid gap-5 grid-cols-1 md:grid-cols-2">
               <Card>
                 <CardHeader icon={Crosshair} iconColor="#ff4d4d" label={`${dominantModule.toUpperCase()} VISUALIZATION`} sub="Hover callouts to inspect topological markers" />
                 <DynamicSceneReconstruction moduleName={dominantModule} />
@@ -618,8 +619,8 @@ export default function AnalysisPage() {
                   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.5 }}
                     className="mt-4 p-3 rounded-lg" style={{ background: 'rgba(0,255,180,0.04)', border: '1px solid rgba(0,255,180,0.1)' }}
                   >
-                    <p className="font-mono-cus text-[9px] tracking-[1.5px] mb-1.5" style={{ color: 'rgba(0,255,180,0.35)' }}>AI CONCLUSION</p>
-                    <p className="font-display text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.65)' }}>
+                    <p className="font-mono-cus text-[10px] tracking-[1.5px] mb-1.5" style={{ color: 'rgba(0,255,180,0.67)' }}>AI CONCLUSION</p>
+                    <p className="font-display text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.68)' }}>
                       Aggregate confidence across {caseEvidence.length} record{caseEvidence.length !== 1 ? 's' : ''}: 
                       <span className="font-bold" style={{ color: '#00ffb4' }}> {dominantPrediction} ({avgConf}%)</span>.
                       {compromised > 0
@@ -639,7 +640,7 @@ export default function AnalysisPage() {
                       ['THREAT LEVEL',   compromised > 0 ? 'Elevated' : 'Normal', compromised > 0 ? '#ff4d4d' : '#00ffb4'],
                     ].map(([k, v, c]) => (
                       <div key={k} className="rounded-lg p-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                        <p className="font-mono-cus text-[8px] tracking-widest mb-1" style={{ color: 'rgba(255,255,255,0.25)' }}>{k}</p>
+                        <p className="font-mono-cus text-[10px] tracking-widest mb-1" style={{ color: 'rgba(255,255,255,0.6)' }}>{k}</p>
                         <p className="font-display font-semibold text-xs" style={{ color: c }}>{v}</p>
                       </div>
                     ))}
@@ -650,14 +651,14 @@ export default function AnalysisPage() {
 
             {/* Crime scene map */}
             <div>
-              <p className="font-mono-cus text-[10px] tracking-[3px] mb-4" style={{ color: 'rgba(255,255,255,0.2)' }}>
+              <p className="font-mono-cus text-[10px] tracking-[3px] mb-4" style={{ color: 'rgba(255,255,255,0.59)' }}>
                 CRIME SCENE SPATIAL RECONSTRUCTION
               </p>
               <CrimeSceneMap />
             </div>
 
             {/* Timeline + payload summary */}
-            <div className="grid gap-5" style={{ gridTemplateColumns: '1fr 300px' }}>
+            <div className="grid gap-5 grid-cols-1 lg:grid-cols-[1fr_300px]">
               <Card>
                 <CardHeader icon={Clock} iconColor="#00ffb4" label="CASE TIMELINE" sub={`All evidence logged under ${activeCaseId}`} />
                 <div className="mt-1">
@@ -666,14 +667,14 @@ export default function AnalysisPage() {
                       <TimelineItem key={i} item={item} index={i} isLast={i === timeline.length - 1} />
                     ))
                   ) : (
-                    <p className="font-mono-cus text-xs" style={{ color: 'rgba(255,255,255,0.25)' }}>No timeline data.</p>
+                    <p className="font-mono-cus text-xs" style={{ color: 'rgba(255,255,255,0.6)' }}>No timeline data.</p>
                   )}
                 </div>
               </Card>
 
               <div className="flex flex-col gap-4">
                 <Card>
-                  <p className="font-mono-cus text-[10px] tracking-[2px] mb-4" style={{ color: 'rgba(0,255,180,0.35)' }}>CASE SUMMARY</p>
+                  <p className="font-mono-cus text-[10px] tracking-[2px] mb-4" style={{ color: 'rgba(0,255,180,0.67)' }}>CASE SUMMARY</p>
                   <div className="flex flex-col gap-3">
                     {[
                       ['CASE ID',      activeCaseId,        '#00ffb4'],
@@ -684,7 +685,7 @@ export default function AnalysisPage() {
                       ['CUSTODY',      compromised > 0 ? '⚠ REVIEW' : 'READY TO SEAL ✓', compromised > 0 ? '#ff4d4d' : '#00ffb4'],
                     ].map(([k, v, c]) => (
                       <div key={k} className="flex justify-between items-start pb-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                        <span className="font-mono-cus text-[9px] tracking-[1.5px]" style={{ color: 'rgba(255,255,255,0.25)' }}>{k}</span>
+                        <span className="font-mono-cus text-[10px] tracking-[1.5px]" style={{ color: 'rgba(255,255,255,0.6)' }}>{k}</span>
                         <span className="font-mono-cus text-[10px] text-right ml-2" style={{ color: c }}>{v || '—'}</span>
                       </div>
                     ))}
@@ -702,7 +703,7 @@ export default function AnalysisPage() {
                     <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: compromised > 0 ? '#ff4d4d' : '#00ffb4' }}>
                       {compromised > 0 ? 'TAMPER RISK — REVIEW FIRST' : 'CHAIN OF CUSTODY PREPARED'}
                     </p>
-                    <p className="font-mono-cus text-[8px] tracking-wide mt-0.5" style={{ color: 'rgba(255,255,255,0.25)' }}>
+                    <p className="font-mono-cus text-[10px] tracking-wide mt-0.5" style={{ color: 'rgba(255,255,255,0.6)' }}>
                       {compromised > 0 ? 'FIX COMPROMISED RECORDS BEFORE SEALING' : 'AWAITING OFFICER CONFIRMATION'}
                     </p>
                   </div>
@@ -716,7 +717,7 @@ export default function AnalysisPage() {
                 <CardHeader icon={Fingerprint} iconColor="#a855f7" label="AGGREGATE HASH PREVIEW" sub="SHA-256 fingerprint that will be sealed" />
                 <BlockchainVisualizer hash={aggregateHash} autoPlay />
                 <p className="font-mono-cus text-[10px] break-all leading-relaxed mt-4 p-3 rounded-lg"
-                  style={{ background: 'rgba(0,255,180,0.03)', border: '1px solid rgba(0,255,180,0.1)', color: 'rgba(0,255,180,0.55)' }}
+                  style={{ background: 'rgba(0,255,180,0.03)', border: '1px solid rgba(0,255,180,0.1)', color: 'rgba(0,255,180,0.71)' }}
                 >
                   {aggregateHash}
                 </p>

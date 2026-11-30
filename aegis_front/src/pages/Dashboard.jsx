@@ -79,7 +79,7 @@ export default function Dashboard() {
         <motion.p
           initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
           className="font-mono-cus text-[10px] tracking-[3px] mb-3"
-          style={{ color: 'rgba(0,255,180,0.4)' }}
+          style={{ color: 'rgba(0,255,180,0.68)' }}
         >
           AUTOMATED EVIDENCE GUARD & IDENTIFICATION SYSTEM
         </motion.p>
@@ -94,7 +94,7 @@ export default function Dashboard() {
         <motion.p
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}
           className="font-display text-sm max-w-lg leading-loose"
-          style={{ color: 'rgba(255,255,255,0.35)' }}
+          style={{ color: 'rgba(255,255,255,0.62)' }}
         >
           Blockchain-verified capture · real-time face detection · CNN wound-weapon
           matching · immutable chain of custody
@@ -107,7 +107,7 @@ export default function Dashboard() {
       {/* ── Upload zone or CNN results ── */}
       {!evidence ? (
         <motion.div key="upload" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-2xl mx-auto w-full">
-          <p className="font-mono-cus text-[10px] tracking-[3px] mb-4 text-center" style={{ color: 'rgba(0,255,180,0.3)' }}>
+          <p className="font-mono-cus text-[10px] tracking-[3px] mb-4 text-center" style={{ color: 'rgba(0,255,180,0.66)' }}>
             PHASE 01 · DROP EVIDENCE TO BEGIN
           </p>
 
@@ -126,8 +126,8 @@ export default function Dashboard() {
 
           <div className="flex flex-wrap gap-2 justify-center mt-5">
             {['SHA-256 HASH', 'GPS STAMP', 'PRIVACY MASK', 'BLOCKCHAIN SEAL', 'FACE DETECTION'].map(f => (
-              <span key={f} className="px-3 py-1 rounded-full font-mono-cus text-[9px] tracking-[1.5px]"
-                style={{ background: 'rgba(0,255,180,0.03)', border: '1px solid rgba(0,255,180,0.1)', color: 'rgba(0,255,180,0.4)' }}>
+              <span key={f} className="px-3 py-1 rounded-full font-mono-cus text-[10px] tracking-[1.5px]"
+                style={{ background: 'rgba(0,255,180,0.03)', border: '1px solid rgba(0,255,180,0.1)', color: 'rgba(0,255,180,0.68)' }}>
                 {f}
               </span>
             ))}
@@ -137,7 +137,7 @@ export default function Dashboard() {
         <motion.div key="results" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-center justify-between mb-5">
             <div>
-              <p className="font-mono-cus text-[10px] tracking-[3px]" style={{ color: 'rgba(0,255,180,0.4)' }}>
+              <p className="font-mono-cus text-[10px] tracking-[3px]" style={{ color: 'rgba(0,255,180,0.68)' }}>
                 CNN ANALYSIS COMPLETE
               </p>
               <p className="font-display font-bold text-lg mt-0.5" style={{ color: 'rgba(255,255,255,0.8)' }}>
@@ -156,7 +156,7 @@ export default function Dashboard() {
               <button
                 onClick={() => setEvidence(null)}
                 className="flex items-center gap-2 px-4 py-2 rounded-lg font-mono-cus text-[10px] tracking-widest"
-                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.4)' }}
+                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.63)' }}
               >
                 <RotateCcw size={11} /> NEW
               </button>
@@ -168,7 +168,7 @@ export default function Dashboard() {
 
           {/* Blockchain flow */}
           <div className="mt-8">
-            <p className="font-mono-cus text-[10px] tracking-[3px] mb-4" style={{ color: 'rgba(0,255,180,0.3)' }}>
+            <p className="font-mono-cus text-[10px] tracking-[3px] mb-4" style={{ color: 'rgba(0,255,180,0.66)' }}>
               PHASE 02 · BLOCKCHAIN TRANSACTION
             </p>
             <BlockchainVisualizer hash={evidence.hash} />
@@ -177,7 +177,7 @@ export default function Dashboard() {
       )}
 
       {/* ── Quick links — dynamic count, now includes Verify ── */}
-      <div className="grid gap-4" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
+      <div className="grid gap-4 grid-cols-1 md:grid-cols-3">
         {[
           { to: '/evidence', label: 'View Evidence Log',  sub: `${log.length} records sealed`,           color: '#a855f7' },
           { to: '/analysis', label: 'Forensic Analysis',  sub: 'CNN · Segmentation · Timeline',           color: '#ff4d4d' },
@@ -191,7 +191,7 @@ export default function Dashboard() {
             onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'}
           >
             <p className="font-display font-bold text-sm mb-1" style={{ color: 'rgba(255,255,255,0.8)' }}>{card.label}</p>
-            <p className="font-mono-cus text-[10px]" style={{ color: `${card.color}80` }}>{card.sub}</p>
+            <p className="font-mono-cus text-[10px]" style={{ color: card.color }}>{card.sub}</p>
           </Link>
         ))}
       </div>

@@ -27,10 +27,47 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
   }
 
+  /* Visible keyboard focus everywhere (mouse clicks don't trigger :focus-visible) */
+  :focus-visible {
+    outline: 2px solid #00ffb4;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Respect the OS "reduce motion" setting for CSS/Tailwind animations */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
   /* Custom scrollbar */
   ::-webkit-scrollbar { width: 4px; }
   ::-webkit-scrollbar-track { background: #04080f; }
   ::-webkit-scrollbar-thumb { background: rgba(0,255,180,0.2); border-radius: 2px; }
+}
+
+@layer components {
+  /* Hidden until focused with the keyboard, then pinned top-left */
+  .skip-link {
+    position: fixed;
+    left: 12px;
+    top: -60px;
+    z-index: 10001;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: #00ffb4;
+    color: #04080f;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: top 0.15s;
+  }
+  .skip-link:focus { top: 12px; }
 }
 
 @layer utilities {

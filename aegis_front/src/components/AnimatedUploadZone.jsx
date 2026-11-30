@@ -96,16 +96,17 @@ export default function AnimatedUploadZone({ onFile }) {
     <div className="flex flex-col gap-4">
       
       {/* MODULE SELECTOR DROPDOWN */}
-      <div className="flex items-center justify-between bg-ink-950/50 p-3 rounded-lg border border-[rgba(0,255,180,0.2)]">
-        <div className="flex items-center gap-2">
-          <Crosshair size={18} className="text-[#00ffb4]" />
-          <span className="font-mono-cus text-xs tracking-widest text-[#00ffb4]/80">TARGET AI MODULE:</span>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-ink-950/50 p-3 rounded-lg border border-[rgba(0,255,180,0.2)]">
+        <label htmlFor="module-select" className="flex items-center gap-2 shrink-0">
+          <Crosshair size={18} className="text-[#00ffb4]" aria-hidden="true" />
+          <span className="font-mono-cus text-xs tracking-widest text-[#00ffb4]">TARGET AI MODULE</span>
+        </label>
         <select 
+          id="module-select"
           value={moduleType} 
           onChange={(e) => setModuleType(e.target.value)}
           disabled={isProcessing}
-          className="bg-transparent text-white font-mono-cus text-sm outline-none border-b border-[#00ffb4]/30 pb-1 cursor-pointer focus:border-[#00ffb4]"
+          className="w-full sm:w-auto min-w-0 min-h-[40px] bg-transparent text-white font-mono-cus text-sm border-b border-[#00ffb4]/30 pb-1 cursor-pointer focus:border-[#00ffb4]"
         >
           <option value="bloodstain" className="bg-[#04080f] text-white">Biological / Bloodstain</option>
           <option value="ballistics" className="bg-[#04080f] text-white">Ballistics & Casings</option>
@@ -162,11 +163,13 @@ export default function AnimatedUploadZone({ onFile }) {
           )}
         </AnimatePresence>
 
-        <label className="flex flex-col items-center justify-center gap-5 py-16 px-8 cursor-pointer">
+        <label className="flex flex-col items-center justify-center gap-5 py-12 sm:py-16 px-4 sm:px-8 cursor-pointer rounded-xl focus-within:outline focus-within:outline-2 focus-within:outline-offset-[-4px] focus-within:outline-[#00ffb4]">
+          {/* Visually hidden but still focusable, so keyboard users can open the file picker */}
           <input
             type="file"
             accept={ACCEPTED.join(',')}
-            className="hidden"
+            aria-label="Upload evidence image (JPEG, PNG, WebP or TIFF)"
+            className="sr-only"
             onChange={handleInput}
             disabled={isProcessing}
           />
@@ -191,7 +194,7 @@ export default function AnimatedUploadZone({ onFile }) {
                 ? <AlertCircle size={28} style={{ color: '#ff4d4d' }} />
                 : isDragActive
                   ? <FileImage size={28} style={{ color: '#00ffb4' }} />
-                  : <UploadCloud size={28} style={{ color: 'rgba(0,255,180,0.7)' }} />
+                  : <UploadCloud size={28} style={{ color: 'rgba(0,255,180,0.74)' }} />
               }
             </div>
             {isDragActive && !isDragReject && (
@@ -234,7 +237,7 @@ export default function AnimatedUploadZone({ onFile }) {
                   <p className="font-display font-semibold text-base mb-1" style={{ color: 'rgba(255,255,255,0.8)' }}>
                     Drop crime scene image here
                   </p>
-                  <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.4)' }}>
+                  <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.68)' }}>
                     OR CLICK TO BROWSE · JPG / PNG / TIFF
                   </p>
                 </motion.div>

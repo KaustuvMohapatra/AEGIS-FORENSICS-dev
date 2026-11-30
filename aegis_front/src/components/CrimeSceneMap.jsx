@@ -54,12 +54,12 @@ export default function CrimeSceneMap() {
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
         <div className="flex items-center gap-2">
-          <Navigation size={12} style={{ color: 'rgba(0,255,180,0.6)' }} />
-          <span className="font-mono-cus text-[10px] tracking-[2.5px]" style={{ color: 'rgba(0,255,180,0.45)' }}>
+          <Navigation size={12} style={{ color: 'rgba(0,255,180,0.72)' }} />
+          <span className="font-mono-cus text-[10px] tracking-[2.5px]" style={{ color: 'rgba(0,255,180,0.69)' }}>
             CRIME SCENE RECONSTRUCTION · BHUBANESWAR
           </span>
         </div>
-        <span className="font-mono-cus text-[9px]" style={{ color: 'rgba(255,255,255,0.2)' }}>
+        <span className="font-mono-cus text-[10px]" style={{ color: 'rgba(255,255,255,0.59)' }}>
           SEMANTIC SEGMENTATION v2.1
         </span>
       </div>
@@ -193,7 +193,7 @@ export default function CrimeSceneMap() {
           className="w-52 shrink-0 p-4 flex flex-col gap-3"
           style={{ borderLeft: '1px solid rgba(255,255,255,0.05)' }}
         >
-          <p className="font-mono-cus text-[9px] tracking-[2px]" style={{ color: 'rgba(255,255,255,0.2)' }}>
+          <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(255,255,255,0.59)' }}>
             SCENE POINTS
           </p>
 
@@ -209,10 +209,10 @@ export default function CrimeSceneMap() {
             >
               <div className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ background: pt.color }} />
               <div>
-                <p className="font-display font-semibold text-[11px]" style={{ color: selected === pt.id ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.45)' }}>
+                <p className="font-display font-semibold text-[11px]" style={{ color: selected === pt.id ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.64)' }}>
                   {pt.label}
                 </p>
-                <p className="font-mono-cus text-[9px]" style={{ color: `${pt.color}80` }}>
+                <p className="font-mono-cus text-[10px]" style={{ color: pt.color }}>
                   {pt.sub}
                 </p>
               </div>
@@ -228,10 +228,10 @@ export default function CrimeSceneMap() {
                 className="mt-auto p-3 rounded-lg"
                 style={{ background: `${sel.color}08`, border: `1px solid ${sel.color}20` }}
               >
-                <p className="font-mono-cus text-[8px] tracking-widest mb-1.5" style={{ color: `${sel.color}80` }}>
+                <p className="font-mono-cus text-[10px] tracking-widest mb-1.5" style={{ color: sel.color }}>
                   ANALYST NOTE
                 </p>
-                <p className="font-display text-[11px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.6)' }}>
+                <p className="font-display text-[11px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.67)' }}>
                   {sel.detail}
                 </p>
               </motion.div>
@@ -239,7 +239,7 @@ export default function CrimeSceneMap() {
           </AnimatePresence>
 
           {!sel && (
-            <p className="mt-auto font-mono-cus text-[9px]" style={{ color: 'rgba(255,255,255,0.15)' }}>
+            <p className="mt-auto font-mono-cus text-[10px]" style={{ color: 'rgba(255,255,255,0.58)' }}>
               Click a point to inspect
             </p>
           )}

@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import { getLedger } from '../utils/api'
+import { formatCoords, statusFromIntegrity } from '../utils/format'
 
 // Global in-memory store — shared across all components
 let _log = []
@@ -37,9 +38,13 @@ export function useEvidenceStore() {
         module:     row.module_used || '—',         // ← which AI module
         filename:   row.filename,
         file_path:  row.file_path,
-        status:     row.integrity === 'compromised' ? 'compromised' : 'verified',
+        status:     statusFromIntegrity(row.integrity),
         integrity:  row.integrity || 'unverified',  // raw: unverified | verified | compromised | missing
-        gps:        { label: 'N/A' },
+        gps:        row.gps_lat != null && row.gps_lng != null
+                      ? { lat: row.gps_lat, lng: row.gps_lng, label: formatCoords(row.gps_lat, row.gps_lng) }
+                      : { label: 'N/A' },
+        rowHash:    row.row_hash  || null,
+        prevHash:   row.prev_hash || null,
       }))
       notify()
     } catch (e) {
@@ -65,7 +70,7 @@ export function useEvidenceStore() {
       module:     entry.module     || '—',           // ← now saved
       filename:   entry.filename   || '',
       file_path:  entry.file_path  || '',
-      status:     'verified',
+      status:     'pending',
       integrity:  'unverified',
       gps:        entry.gps        || { label: 'N/A' },
     }

@@ -33,7 +33,7 @@ const PHASES = [
 
 export default function PhaseTimeline({ activePhase = null }) {
   return (
-    <div className="relative flex items-stretch gap-0">
+    <div className="relative flex flex-col md:flex-row items-stretch gap-3 md:gap-0">
       {PHASES.map((phase, i) => (
         <div key={phase.num} className="flex items-stretch flex-1">
           <motion.div
@@ -61,7 +61,7 @@ export default function PhaseTimeline({ activePhase = null }) {
                 <phase.Icon size={15} style={{ color: phase.color }} strokeWidth={1.5} />
               </div>
               <div>
-                <p className="font-mono-cus text-[9px] tracking-[2px]" style={{ color: `${phase.color}80` }}>
+                <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: phase.color }}>
                   PHASE {phase.num}
                 </p>
                 <p className="font-display font-bold text-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
@@ -78,7 +78,7 @@ export default function PhaseTimeline({ activePhase = null }) {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.2 + i * 0.1 + j * 0.04 }}
                   className="flex items-center gap-2 font-mono-cus text-[10px] tracking-wide"
-                  style={{ color: 'rgba(255,255,255,0.4)' }}
+                  style={{ color: 'rgba(255,255,255,0.63)' }}
                 >
                   <span className="w-1 h-1 rounded-full shrink-0" style={{ background: phase.color, opacity: 0.6 }} />
                   {item}
@@ -98,8 +98,8 @@ export default function PhaseTimeline({ activePhase = null }) {
 
           {/* Arrow connector */}
           {i < PHASES.length - 1 && (
-            <div className="flex items-center px-2">
-              <ChevronRight size={14} style={{ color: 'rgba(255,255,255,0.15)' }} />
+            <div className="hidden md:flex items-center px-2" aria-hidden="true">
+              <ChevronRight size={14} style={{ color: 'rgba(255,255,255,0.58)' }} />
             </div>
           )}
         </div>

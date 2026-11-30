@@ -52,8 +52,8 @@ export default function ChainCheckCard() {
             <Icon size={16} style={{ color }} aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="font-mono-cus text-[9px] tracking-[2px] mb-1" style={{ color: 'rgba(0,255,180,0.5)' }}>LEDGER HASH CHAIN</p>
-            <p className="font-display text-xs" style={{ color: 'rgba(255,255,255,0.45)' }}>
+            <p className="font-mono-cus text-[10px] tracking-[2px] mb-1" style={{ color: 'rgba(0,255,180,0.7)' }}>LEDGER HASH CHAIN</p>
+            <p className="font-display text-xs" style={{ color: 'rgba(255,255,255,0.64)' }}>
               Every record is sealed with SHA-256 over its contents and the previous record's seal.
               Editing, deleting or reordering any record breaks the chain from that point on.
             </p>
@@ -87,7 +87,7 @@ export default function ChainCheckCard() {
                       <p className="font-mono-cus text-[10px] tracking-[1.5px]" style={{ color: '#ff4d4d' }}>
                         EVD-{String(iss.evidence_id).padStart(4, '0')} · {PROBLEM_LABEL[iss.problem] || iss.problem}
                       </p>
-                      <p className="font-display text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.55)' }}>{iss.detail}</p>
+                      <p className="font-display text-xs mt-0.5" style={{ color: 'rgba(255,255,255,0.66)' }}>{iss.detail}</p>
                     </li>
                   ))}
                 </ul>
@@ -95,15 +95,15 @@ export default function ChainCheckCard() {
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <p className="font-mono-cus text-[9px] tracking-[2px]" style={{ color: 'rgba(255,255,255,0.4)' }}>HEAD HASH</p>
+                  <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(255,255,255,0.63)' }}>HEAD HASH</p>
                   <button onClick={copyHead} aria-label="Copy head hash"
-                    className="flex items-center gap-1 font-mono-cus text-[9px] tracking-[1px] opacity-70 hover:opacity-100"
+                    className="flex items-center gap-1 font-mono-cus text-[10px] tracking-[1px] opacity-70 hover:opacity-100"
                     style={{ color: '#00ffb4' }}>
                     {copied ? <><Check size={11} /> COPIED</> : <><Copy size={11} /> COPY</>}
                   </button>
                 </div>
-                <p className="font-mono-cus text-[10px] break-all" style={{ color: 'rgba(0,255,180,0.7)' }}>{report.head_hash}</p>
-                <p className="font-display text-[11px] mt-1.5" style={{ color: 'rgba(255,255,255,0.4)' }}>
+                <p className="font-mono-cus text-[10px] break-all" style={{ color: 'rgba(0,255,180,0.74)' }}>{report.head_hash}</p>
+                <p className="font-display text-[11px] mt-1.5" style={{ color: 'rgba(255,255,255,0.63)' }}>
                   Record this hash outside the system (case notes, email). Rows removed from the very end of the
                   ledger can only be detected by comparing against a head hash saved earlier.
                 </p>

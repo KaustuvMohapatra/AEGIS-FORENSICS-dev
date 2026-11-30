@@ -33,7 +33,7 @@ export default function BlockchainVisualizer({ autoPlay = true, hash = null }) {
     <div className="rounded-xl overflow-hidden" style={{ background: 'rgba(4,8,15,0.9)', border: '1px solid rgba(0,255,180,0.1)' }}>
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-        <span className="font-mono-cus text-[10px] tracking-[2.5px]" style={{ color: 'rgba(0,255,180,0.45)' }}>
+        <span className="font-mono-cus text-[10px] tracking-[2.5px]" style={{ color: 'rgba(0,255,180,0.69)' }}>
           BLOCKCHAIN TRANSACTION FLOW
         </span>
         <AnimatePresence>
@@ -41,7 +41,7 @@ export default function BlockchainVisualizer({ autoPlay = true, hash = null }) {
             <motion.span
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="flex items-center gap-1.5 px-2 py-1 rounded font-mono-cus text-[9px] tracking-widest"
+              className="flex items-center gap-1.5 px-2 py-1 rounded font-mono-cus text-[10px] tracking-widest"
               style={{ background: 'rgba(0,255,180,0.1)', color: '#00ffb4', border: '1px solid rgba(0,255,180,0.2)' }}
             >
               <Check size={9} /> IMMUTABLE
@@ -52,7 +52,7 @@ export default function BlockchainVisualizer({ autoPlay = true, hash = null }) {
 
       {/* Steps — horizontal scroll on mobile, full row on desktop */}
       <div className="p-5">
-        <div className="flex items-center gap-0 overflow-x-auto pb-2">
+        <div className="flex items-center gap-0 overflow-x-auto pb-2" tabIndex={0} role="region" aria-label="Evidence sealing steps">
           {BLOCKCHAIN_STEPS.map((step, i) => {
             const Icon = ICONS[step.icon]
             const isActive   = activeStep >= i
@@ -65,7 +65,7 @@ export default function BlockchainVisualizer({ autoPlay = true, hash = null }) {
                 <motion.div
                   animate={{
                     scale:  isCurrent ? [1, 1.08, 1] : 1,
-                    opacity: isActive ? 1 : 0.3,
+                    opacity: 1,  // inactive steps are dimmed via text/circle colour, keeping labels readable
                   }}
                   transition={{ duration: 0.4, ease: 'easeOut' }}
                   className="flex flex-col items-center gap-2"
@@ -108,13 +108,13 @@ export default function BlockchainVisualizer({ autoPlay = true, hash = null }) {
                   <div className="text-center">
                     <p
                       className="font-display font-semibold text-[10px] leading-tight mb-0.5"
-                      style={{ color: isActive ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.25)', transition: 'color 0.35s' }}
+                      style={{ color: isActive ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.6)', transition: 'color 0.35s' }}
                     >
                       {step.label}
                     </p>
                     <p
-                      className="font-mono-cus text-[8px] tracking-wide leading-tight max-w-[76px] truncate"
-                      style={{ color: isActive ? 'rgba(0,255,180,0.5)' : 'rgba(255,255,255,0.15)', transition: 'color 0.35s' }}
+                      className="font-mono-cus text-[10px] tracking-wide leading-tight max-w-[76px] truncate"
+                      style={{ color: isActive ? 'rgba(0,255,180,0.7)' : 'rgba(255,255,255,0.58)', transition: 'color 0.35s' }}
                     >
                       {step.sub}
                     </p>
@@ -149,9 +149,9 @@ export default function BlockchainVisualizer({ autoPlay = true, hash = null }) {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               className="mt-4 p-3 rounded-lg font-mono-cus text-[10px] break-all leading-relaxed"
-              style={{ background: 'rgba(0,255,180,0.03)', border: '1px solid rgba(0,255,180,0.08)', color: 'rgba(0,255,180,0.4)' }}
+              style={{ background: 'rgba(0,255,180,0.03)', border: '1px solid rgba(0,255,180,0.08)', color: 'rgba(0,255,180,0.68)' }}
             >
-              <span style={{ color: 'rgba(0,255,180,0.25)' }}>SHA-256 · </span>
+              <span style={{ color: 'rgba(0,255,180,0.65)' }}>SHA-256 · </span>
               {hash || 'a3f9c2e1d847b650f2318a94cc71e302b8456d91e0f3a7285c6b4d019e8f3a21'}
             </motion.div>
           )}

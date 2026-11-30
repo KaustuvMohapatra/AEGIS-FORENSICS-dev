@@ -7,7 +7,7 @@ import TiltedEvidenceCard from './TiltedEvidenceCard'
 function ConfBar({ label, pct, color, delay = 0 }) {
   return (
     <div className="flex items-center gap-3 text-xs">
-      <span className="w-40 shrink-0 font-mono-cus text-[10px] tracking-wide truncate" style={{ color: 'rgba(255,255,255,0.45)' }}>
+      <span className="w-40 shrink-0 font-mono-cus text-[10px] tracking-wide truncate" style={{ color: 'rgba(255,255,255,0.64)' }}>
         {label}
       </span>
       <div className="flex-1 h-1.5 rounded-full" style={{ background: 'rgba(255,255,255,0.06)' }}>
@@ -142,13 +142,12 @@ export default function ResultsPanel({ evidence, showHash = true }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.4 }}
-      className="grid gap-6"
-      style={{ gridTemplateColumns: '1fr 1fr' }}
+      className="grid gap-6 grid-cols-1 md:grid-cols-2"
     >
       {/* ── LEFT: image + optional hash ── */}
       <div className="flex flex-col gap-4">
         <div>
-          <p className="font-mono-cus text-[10px] tracking-[2.5px] mb-3" style={{ color: 'rgba(0,255,180,0.4)' }}>
+          <p className="font-mono-cus text-[10px] tracking-[2.5px] mb-3" style={{ color: 'rgba(0,255,180,0.68)' }}>
             EVIDENCE FRAME · SEALED
           </p>
 
@@ -175,7 +174,7 @@ export default function ResultsPanel({ evidence, showHash = true }) {
           style={{
             background: masked ? 'rgba(0,255,180,0.1)' : 'rgba(255,255,255,0.03)',
             border: masked ? '1px solid rgba(0,255,180,0.3)' : '1px solid rgba(255,255,255,0.08)',
-            color: masked ? '#00ffb4' : 'rgba(255,255,255,0.4)',
+            color: masked ? '#00ffb4' : 'rgba(255,255,255,0.63)',
           }}
         >
           <EyeOff size={11} />
@@ -186,11 +185,11 @@ export default function ResultsPanel({ evidence, showHash = true }) {
         {showHash && evidence.hash && (
           <div className="rounded-xl p-4" style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(0,255,180,0.1)' }}>
             <div className="flex items-center justify-between mb-2">
-              <p className="font-mono-cus text-[9px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.4)' }}>
+              <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.68)' }}>
                 SHA-256 HASH · <span style={{ color: '#00ffb4' }}>SEALED</span>
               </p>
             </div>
-            <p className="font-mono-cus text-[9px] break-all leading-relaxed" style={{ color: 'rgba(0,255,180,0.5)' }}>
+            <p className="font-mono-cus text-[10px] break-all leading-relaxed" style={{ color: 'rgba(0,255,180,0.7)' }}>
               {evidence.hash}
             </p>
           </div>
@@ -209,7 +208,7 @@ export default function ResultsPanel({ evidence, showHash = true }) {
         >
           <div className="flex items-center gap-2 mb-4">
             <Cpu size={13} style={{ color: '#00ffb4' }} />
-            <span className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.5)' }}>
+            <span className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.7)' }}>
               AEGIS CORE · {moduleName} MODULE
             </span>
           </div>
@@ -224,7 +223,7 @@ export default function ResultsPanel({ evidence, showHash = true }) {
             className="mt-4 p-3 rounded-lg"
             style={{ background: 'rgba(0,255,180,0.04)', border: '1px solid rgba(0,255,180,0.1)' }}
           >
-            <p className="font-mono-cus text-[9px] tracking-[1.5px] mb-1.5" style={{ color: 'rgba(0,255,180,0.4)' }}>
+            <p className="font-mono-cus text-[10px] tracking-[1.5px] mb-1.5" style={{ color: 'rgba(0,255,180,0.68)' }}>
               AI CONCLUSION
             </p>
             <p className="font-display text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.7)' }}>
@@ -254,7 +253,7 @@ export default function ResultsPanel({ evidence, showHash = true }) {
           <div className="grid grid-cols-2 gap-2 mb-4">
             {context.stats.map(([lbl, val, col]) => (
               <div key={lbl} className="rounded-lg p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                <p className="font-mono-cus text-[9px] tracking-widest mb-1" style={{ color: 'rgba(255,255,255,0.3)' }}>{lbl}</p>
+                <p className="font-mono-cus text-[10px] tracking-widest mb-1" style={{ color: 'rgba(255,255,255,0.61)' }}>{lbl}</p>
                 <p className="font-display font-semibold text-sm" style={{ color: col }}>{val}</p>
               </div>
             ))}
@@ -263,7 +262,7 @@ export default function ResultsPanel({ evidence, showHash = true }) {
           <div className="flex items-start gap-2 p-3 rounded-lg"
             style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
             <AlertTriangle size={12} style={{ color: context.color, marginTop: 2, flexShrink: 0 }} />
-            <p className="font-display text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.65)' }}>
+            <p className="font-display text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.68)' }}>
               {context.alert}
             </p>
           </div>
@@ -281,7 +280,7 @@ export default function ResultsPanel({ evidence, showHash = true }) {
             <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: '#00ffb4' }}>
               CHAIN OF CUSTODY · INTACT
             </p>
-            <p className="font-mono-cus text-[9px] tracking-wider mt-0.5" style={{ color: 'rgba(255,255,255,0.3)' }}>
+            <p className="font-mono-cus text-[10px] tracking-wider mt-0.5" style={{ color: 'rgba(255,255,255,0.61)' }}>
               HASH SEALED · IPFS LINKED · COURT ADMISSIBLE
             </p>
           </div>

@@ -115,6 +115,14 @@ export const verifyLedgerChain = async () => {
   return await res.json();
 };
 
+// ── Health ────────────────────────────────────────────────────────
+// Returns: { status: "ok" | "degraded", models: { damage: bool, ... } }
+export const getHealth = async (signal) => {
+  const res = await fetch(`${BACKEND_URL}/health`, { signal });
+  if (!res.ok) throw new Error("Health check failed.");
+  return await res.json();
+};
+
 // ── Full ledger ───────────────────────────────────────────────────
 export const getLedger = async () => {
   const res = await fetch(`${BACKEND_URL}/get-ledger`);

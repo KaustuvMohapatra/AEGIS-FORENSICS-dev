@@ -94,8 +94,8 @@ export default function TiltedEvidenceCard({ evidence }) {
             ))}
 
             {/* HUD labels */}
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 font-mono-cus text-[9px] tracking-[2px] px-2 py-0.5 rounded"
-              style={{ background: 'rgba(0,0,0,0.6)', color: 'rgba(0,255,180,0.7)', border: '1px solid rgba(0,255,180,0.15)' }}>
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 font-mono-cus text-[10px] tracking-[2px] px-2 py-0.5 rounded"
+              style={{ background: 'rgba(0,0,0,0.6)', color: 'rgba(0,255,180,0.74)', border: '1px solid rgba(0,255,180,0.15)' }}>
               EVIDENCE FRAME
             </div>
 
@@ -106,7 +106,7 @@ export default function TiltedEvidenceCard({ evidence }) {
               style={{ background: 'rgba(0,0,0,0.7)', color: '#00ffb4', border: '1px solid rgba(0,255,180,0.2)' }}
             >
               <ZoomIn size={10} />
-              <span className="font-mono-cus text-[9px] tracking-widest">INSPECT</span>
+              <span className="font-mono-cus text-[10px] tracking-widest">INSPECT</span>
             </motion.div>
           </div>
 
@@ -116,7 +116,7 @@ export default function TiltedEvidenceCard({ evidence }) {
             style={{ background: 'rgba(4,8,15,0.95)', borderTop: '1px solid rgba(0,255,180,0.1)' }}
           >
             <div>
-              <p className="font-mono-cus text-[10px] tracking-widest mb-0.5" style={{ color: 'rgba(0,255,180,0.5)' }}>
+              <p className="font-mono-cus text-[10px] tracking-widest mb-0.5" style={{ color: 'rgba(0,255,180,0.7)' }}>
                 FILE
               </p>
               <p className="font-display text-sm font-semibold text-white/80 truncate max-w-[200px]">
@@ -124,7 +124,7 @@ export default function TiltedEvidenceCard({ evidence }) {
               </p>
             </div>
             <div className="text-right">
-              <p className="font-mono-cus text-[10px] tracking-widest mb-0.5" style={{ color: 'rgba(0,255,180,0.5)' }}>
+              <p className="font-mono-cus text-[10px] tracking-widest mb-0.5" style={{ color: 'rgba(0,255,180,0.7)' }}>
                 SIZE
               </p>
               <p className="font-mono-cus text-sm" style={{ color: '#00ffb4' }}>
@@ -144,7 +144,7 @@ export default function TiltedEvidenceCard({ evidence }) {
         style={{ background: 'rgba(0,255,180,0.05)', border: '1px solid rgba(0,255,180,0.1)' }}
       >
         <CheckCircle2 size={13} style={{ color: '#00ffb4', flexShrink: 0 }} />
-        <span className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.7)' }}>
+        <span className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.74)' }}>
           IMAGE INTEGRITY VERIFIED · PRIVACY MASK APPLIED
         </span>
       </motion.div>

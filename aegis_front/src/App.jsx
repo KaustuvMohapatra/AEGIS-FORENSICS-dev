@@ -1,5 +1,5 @@
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
-import { AnimatePresence } from 'framer-motion'
+import { BrowserRouter, Routes, Route, useLocation, Link } from 'react-router-dom'
+import { AnimatePresence, MotionConfig } from 'framer-motion'
 import HyperspeedBackground from './components/HyperspeedBackground'
 import TopNav               from './components/TopNav'
 import { ToastProvider }    from './components/Toast'
@@ -28,9 +28,9 @@ function AnimatedRoutes() {
 function NotFound() {
   return (
     <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', minHeight:'60vh', textAlign:'center' }}>
-      <p style={{ fontFamily:'Space Mono,monospace', fontSize:10, letterSpacing:'3px', color:'rgba(0,255,180,0.35)', marginBottom:16 }}>404 · NOT FOUND</p>
-      <h2 style={{ fontFamily:'Syne,sans-serif', fontWeight:800, fontSize:48, color:'rgba(255,255,255,0.12)', letterSpacing:'-2px', marginBottom:20 }}>No record.</h2>
-      <a href="/" style={{ fontFamily:'Space Mono,monospace', fontSize:11, letterSpacing:'2px', color:'#00ffb4', textDecoration:'none' }}>← RETURN TO DASHBOARD</a>
+      <p style={{ fontFamily:'Space Mono,monospace', fontSize:10, letterSpacing:'3px', color:'rgba(0,255,180,0.74)', marginBottom:16 }}>404 · NOT FOUND</p>
+      <h1 style={{ fontFamily:'Syne,sans-serif', fontWeight:800, fontSize:48, color:'rgba(255,255,255,0.75)', letterSpacing:'-2px', marginBottom:20 }}>No record.</h1>
+      <Link to="/" style={{ fontFamily:'Space Mono,monospace', fontSize:11, letterSpacing:'2px', color:'#00ffb4', textDecoration:'none' }}>← RETURN TO DASHBOARD</Link>
     </div>
   )
 }
@@ -38,17 +38,22 @@ function NotFound() {
 export default function App() {
   return (
     <BrowserRouter>
+      {/* Honour the OS "reduce motion" setting for every framer-motion animation */}
+      <MotionConfig reducedMotion="user">
       <ToastProvider>
+      <a href="#main" className="skip-link">Skip to main content</a>
       <HyperspeedBackground />
       <TopNav />
-      <main style={{ position:'relative', zIndex:1, maxWidth:1200, margin:'0 auto', padding:'80px 32px 80px' }}>
+      <main id="main" tabIndex={-1} className="relative z-[1] mx-auto w-full max-w-[1200px] px-4 sm:px-8 pt-20 pb-16 sm:pb-20 outline-none">
         <AnimatedRoutes />
       </main>
-      <footer style={{ position:'relative', zIndex:1, display:'flex', alignItems:'center', justifyContent:'space-between', padding:'20px 32px', borderTop:'1px solid rgba(255,255,255,0.05)', fontFamily:'Space Mono,monospace', fontSize:9, letterSpacing:'1.5px', color:'rgba(255,255,255,0.18)' }}>
-        <span>AEGIS-FORENSICS v2.0 · AUTOMATED EVIDENCE GUARD & IDENTIFICATION SYSTEM</span>
-        <span>SECURE · IMMUTABLE · ADMISSIBLE</span>
+      <footer className="relative z-[1] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-8 py-5 font-mono-cus text-[10px] tracking-[1.5px]"
+        style={{ borderTop:'1px solid rgba(255,255,255,0.05)', color:'rgba(255,255,255,0.66)' }}>
+        <span>AEGIS-FORENSICS v7.0 · AUTOMATED EVIDENCE GUARD &amp; IDENTIFICATION SYSTEM</span>
+        <span>SHA-256 SEALED · HASH-CHAINED LEDGER</span>
       </footer>
       </ToastProvider>
+      </MotionConfig>
     </BrowserRouter>
   )
 }

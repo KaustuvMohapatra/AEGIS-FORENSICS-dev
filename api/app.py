@@ -436,6 +436,15 @@ async def verify_chain():
 
 
 # ══════════════════════════════════════════════════════════════════
+# /health  —  liveness + which AI modules are loaded (used by the UI status badge)
+# ══════════════════════════════════════════════════════════════════
+@app.get("/health")
+async def health():
+    models = {key: cfg["model"] is not None for key, cfg in MODELS.items()}
+    return {"status": "ok" if all(models.values()) else "degraded", "models": models}
+
+
+# ══════════════════════════════════════════════════════════════════
 # /list-suspects  /get-verifications  /get-ledger
 # ══════════════════════════════════════════════════════════════════
 @app.get("/list-suspects")

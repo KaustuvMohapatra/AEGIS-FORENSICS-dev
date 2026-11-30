@@ -9,23 +9,21 @@ import { useEvidenceStore } from '../hooks/useEvidenceStore'
 import { CheckCircle2, MapPin, User, FileDigit } from 'lucide-react'
 import { analyzeEvidenceAtBackend } from '../utils/api'
 import { useToast } from '../components/Toast'
+import { formatCoords } from '../utils/format'
 
 // ── Small metadata field display ──────────────────────────
 function Field({ label, value, mono = false, dim = false }) {
   return (
     <div>
-      <p className="font-mono-cus text-[9px] tracking-[2px] mb-1" style={{ color: 'rgba(0,255,180,0.35)' }}>{label}</p>
+      <p className="font-mono-cus text-[10px] tracking-[2px] mb-1" style={{ color: 'rgba(0,255,180,0.67)' }}>{label}</p>
       <p className={`text-sm ${mono ? 'font-mono-cus' : 'font-display font-semibold'}`}
-        style={{ color: dim ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.75)' }}>
+        style={{ color: dim ? 'rgba(255,255,255,0.61)' : 'rgba(255,255,255,0.75)' }}>
         {value}
       </p>
     </div>
   )
 }
 
-// 20.2961, -85.8245 → "20.2961°N, 85.8245°W"
-const formatCoords = (lat, lng) =>
-  `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(4)}°${lng >= 0 ? 'E' : 'W'}`
 
 // ── Grab GPS + timestamp + device from browser ────────────
 const captureBrowserMetadata = () => {
@@ -168,16 +166,16 @@ export default function CapturePage() {
 
       {/* ── Header ── */}
       <div>
-        <p className="font-mono-cus text-[10px] tracking-[3px] mb-2" style={{ color: 'rgba(0,255,180,0.4)' }}>PHASE 01</p>
-        <h2 className="font-display font-extrabold text-3xl" style={{ letterSpacing: '-1px' }}>
+        <p className="font-mono-cus text-[10px] tracking-[3px] mb-2" style={{ color: 'rgba(0,255,180,0.68)' }}>PHASE 01</p>
+        <h1 className="font-display font-extrabold text-3xl" style={{ letterSpacing: '-1px' }}>
           Smart Evidence <span style={{ color: '#00ffb4' }}>Capture</span>
-        </h2>
-        <p className="font-display text-sm mt-2" style={{ color: 'rgba(255,255,255,0.35)' }}>
+        </h1>
+        <p className="font-display text-sm mt-2" style={{ color: 'rgba(255,255,255,0.62)' }}>
           Every photo is GPS-stamped, privacy-masked, and SHA-256 sealed the instant it's taken.
         </p>
       </div>
 
-      <div className="grid gap-6" style={{ gridTemplateColumns: '1fr 360px' }}>
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-[1fr_360px]">
 
         {/* ── Left: upload zone or evidence preview ── */}
         <div className="flex flex-col gap-5">
@@ -222,7 +220,7 @@ export default function CapturePage() {
                 <button
                   onClick={() => { setEvidence(null); setSealed(false) }}
                   className="font-mono-cus text-[10px] tracking-widest text-center mt-2"
-                  style={{ color: 'rgba(255,255,255,0.25)' }}
+                  style={{ color: 'rgba(255,255,255,0.6)' }}
                 >
                   CAPTURE NEW EVIDENCE →
                 </button>
@@ -231,14 +229,14 @@ export default function CapturePage() {
           )}
         </div>
 
-        {/* ── Right: officer fields + auto metadata ── */}
-        <div className="flex flex-col gap-4">
+        {/* ── Right: officer fields + auto metadata (shown first on small screens) ── */}
+        <div className="flex flex-col gap-4 order-first lg:order-none">
 
           {/* Officer details form */}
           <div className="rounded-xl p-5" style={{ background: 'rgba(8,13,24,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
             <div className="flex items-center gap-2 mb-4">
-              <User size={12} style={{ color: 'rgba(0,255,180,0.5)' }} />
-              <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.45)' }}>OFFICER DETAILS</p>
+              <User size={12} style={{ color: 'rgba(0,255,180,0.7)' }} />
+              <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.69)' }}>OFFICER DETAILS</p>
             </div>
             <div className="flex flex-col gap-3">
               {[
@@ -250,7 +248,7 @@ export default function CapturePage() {
                 const idleBorder = invalid ? 'rgba(255,77,77,0.6)' : 'rgba(255,255,255,0.07)'
                 return (
                 <div key={f.label}>
-                  <label htmlFor={`officer-${f.label}`} className="block font-mono-cus text-[9px] tracking-[2px] mb-1" style={{ color: invalid ? '#ff4d4d' : 'rgba(0,255,180,0.3)' }}>
+                  <label htmlFor={`officer-${f.label}`} className="block font-mono-cus text-[10px] tracking-[2px] mb-1" style={{ color: invalid ? '#ff4d4d' : 'rgba(0,255,180,0.66)' }}>
                     {f.label} <span aria-hidden="true">*</span>
                   </label>
                   <input
@@ -275,8 +273,8 @@ export default function CapturePage() {
           {/* Auto-captured metadata (GPS, time, device) */}
           <div className="rounded-xl p-5" style={{ background: 'rgba(8,13,24,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
             <div className="flex items-center gap-2 mb-4">
-              <MapPin size={12} style={{ color: 'rgba(0,255,180,0.5)' }} />
-              <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.45)' }}>AUTO-CAPTURED METADATA</p>
+              <MapPin size={12} style={{ color: 'rgba(0,255,180,0.7)' }} />
+              <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.69)' }}>AUTO-CAPTURED METADATA</p>
             </div>
             <div className="flex flex-col gap-3">
               <Field label="GPS COORDINATES" value={metaInfo.location}                         mono />
@@ -289,9 +287,9 @@ export default function CapturePage() {
           <div className="rounded-xl p-4" style={{ background: 'rgba(0,255,180,0.03)', border: '1px solid rgba(0,255,180,0.1)' }}>
             <div className="flex items-center gap-2 mb-2">
               <FileDigit size={12} style={{ color: '#00ffb4' }} />
-              <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.5)' }}>PRIVACY MASK · ACTIVE</p>
+              <p className="font-mono-cus text-[10px] tracking-[2px]" style={{ color: 'rgba(0,255,180,0.7)' }}>PRIVACY MASK · ACTIVE</p>
             </div>
-            <p className="font-display text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.4)' }}>
+            <p className="font-display text-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.63)' }}>
               Medical image processing automatically detects and masks sensitive regions.
               Encrypted full-resolution copy retained for authorized personnel only.
             </p>
@@ -302,7 +300,7 @@ export default function CapturePage() {
       {/* ── Blockchain visualizer — shown after sealing ── */}
       {sealed && evidence && (
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-          <p className="font-mono-cus text-[10px] tracking-[3px] mb-4" style={{ color: 'rgba(0,255,180,0.3)' }}>
+          <p className="font-mono-cus text-[10px] tracking-[3px] mb-4" style={{ color: 'rgba(0,255,180,0.66)' }}>
             PHASE 02 · BLOCKCHAIN TRANSACTION IN PROGRESS
           </p>
           <BlockchainVisualizer hash={evidence.hash} autoPlay={true} />
