@@ -9,6 +9,20 @@ env/
 .env
 
 # =========================
+# Node / Frontend
+# =========================
+node_modules/
+dist/
+.env.local
+.env.*.local
+
+# =========================
+# Runtime data (created by the API)
+# =========================
+/ledger.db
+/uploads/
+
+# =========================
 # OS & Editor Files
 # =========================
 .DS_Store
